@@ -76,6 +76,7 @@ export type TransitProps = {
   to: number;
   background: string | null;
   captions?: {text: string; start: number}[];
+  textStyle?: 'hook' | 'header';
   outro?: boolean;
 };
 
@@ -434,6 +435,61 @@ const Banner: React.FC<{ev: TransitEvent; age: number; fps: number}> = ({ev, age
   );
 };
 
+/* ---------- hook text: large cream lines, the way professional Reels set their on-screen text ---------- */
+
+// Degrees, signs and planets are picked out in gold; wrap any other words in *asterisks* to highlight them.
+const HIGHLIGHT = /(\*[^*]+\*|\d+°(?:\s?\d+′)?\s+(?:Aries|Taurus|Gemini|Cancer|Leo|Virgo|Libra|Scorpio|Sagittarius|Capricorn|Aquarius|Pisces)|New Moon|Full Moon|retrograde)/gi;
+
+const HookText: React.FC<{text: string; age: number; left: number; last: boolean; fps: number}> = ({text, age, left, last, fps}) => {
+  const inP = interpolate(age, [0, 0.35 * fps], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
+  const outP = last ? 1 : interpolate(left, [0, 0.25 * fps], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const parts = text.split(HIGHLIGHT); // odd positions are the highlighted matches
+  const size = text.length > 80 ? 62 : text.length > 55 ? 70 : text.length > 40 ? 78 : 88;
+  return (
+    <>
+      {/* a soft band of shade so cream type reads over the engraving */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: W,
+          height: 640,
+          opacity: Math.min(inP, outP) * 0.92,
+          background: 'linear-gradient(to bottom, rgba(26,17,10,0.5) 0%, rgba(26,17,10,0.72) 30%, rgba(26,17,10,0.62) 62%, rgba(26,17,10,0) 100%)',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          left: 70,
+          width: W - 140,
+          top: 285,
+          transform: `translateY(-50%) translateY(${(1 - inP) * 26}px) scale(${0.97 + 0.03 * inP})`,
+          opacity: Math.min(inP, outP),
+          textAlign: 'center',
+          textWrap: 'balance',
+          fontFamily: GARAMOND,
+          fontWeight: 600,
+          fontSize: size,
+          lineHeight: 1.12,
+          letterSpacing: -0.5,
+          color: '#f7eed8',
+          textShadow: '0 3px 14px rgba(0,0,0,0.75), 0 1px 2px rgba(0,0,0,0.9)',
+        }}
+      >
+        {parts.map((t, i) =>
+          i % 2 === 1 ? (
+            <span key={i} style={{color: GOLD_LIGHT, fontStyle: 'italic'}}>{t.replace(/\*/g, '')}</span>
+          ) : (
+            <span key={i}>{t}</span>
+          ),
+        )}
+      </div>
+    </>
+  );
+};
+
 /* ---------- main composition ---------- */
 
 export const TransitReel: React.FC<TransitProps> = (p) => {
@@ -689,11 +745,11 @@ export const TransitReel: React.FC<TransitProps> = (p) => {
       </div>
 
       {/* masthead */}
-      <div style={{position: 'absolute', top: 96, width: W, textAlign: 'center', opacity: headerIn}}>
+      <div style={{position: 'absolute', top: 96, width: W, textAlign: 'center', opacity: p.textStyle === 'hook' && caps.length ? 0 : headerIn}}>
         <div style={{fontFamily: FELL_SC, fontSize: 28, letterSpacing: 8, color: OXBLOOD}}>{p.series}</div>
         <div style={{margin: '14px auto 0', width: 820, height: 2, background: INK}} />
         <div style={{margin: '5px auto 0', width: 820, height: 1, background: INK}} />
-        {cap ? (
+        {cap && p.textStyle !== 'hook' ? (
           <div style={{fontFamily: FELL, fontSize: 54, lineHeight: 1.12, color: INK, marginTop: 22, padding: '0 80px', opacity: capOpacity}}>{cap.text}</div>
         ) : (
           <>
@@ -702,6 +758,8 @@ export const TransitReel: React.FC<TransitProps> = (p) => {
           </>
         )}
       </div>
+
+      {cap && p.textStyle === 'hook' ? <HookText text={cap.text} age={capIdx === 0 ? 99 * fps : frame - capStart} left={capEnd - frame} last={capIdx === caps.length - 1} fps={fps} /> : null}
 
       {active && activeAge < activeLimit * fps ? <Banner ev={active} age={activeAge} fps={fps} /> : null}
 

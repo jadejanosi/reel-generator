@@ -323,7 +323,9 @@ export async function makeTransitReel(storyFile, {root, cfg = {}, args = []}) {
   const props = {
     series: meta.series,
     // ON-SCREEN TEXT: yes  -> each scene's words appear in the header while the scene plays.
-    captions: /^(yes|true|on)$/i.test(meta['on-screen text'] || '')
+    // TEXT STYLE: hook -> large cream lines over the wheel, like a professional Reel; otherwise small text in the header.
+    textStyle: /hook/i.test(meta['text style'] || meta['on-screen text'] || '') ? 'hook' : 'header',
+    captions: /^(yes|true|on|hook)$/i.test(meta['on-screen text'] || '')
       ? scenes.map((sc, i) => ({text: sc.text, start: +Math.max(0, spans[i][0] - 0.4).toFixed(3)}))
       : [],
     outro: !/^(no|false|off)$/i.test(meta['closing card'] || ''),

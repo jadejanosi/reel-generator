@@ -54,6 +54,8 @@ Copy `stories\TRANSIT-TEMPLATE.txt`, rename it, fill it in, and drag it onto
 | `WITH:` | Optional. Other planets to show, separated by commas. Their exact aspects to PLANET are marked. |
 | `FROM:` / `TO:` | The dates the video covers, like `2027-01-20`. Leave both out to show the planet's next retrograde. |
 | `TIME ZONE:` | Optional. Times in the cue sheet and banners, e.g. `America/New_York`. Defaults to your computer's. |
+| `ON-SCREEN TEXT:` | Optional. `hook` shows each scene's words large in cream at the top, like a professional Reel (degrees, signs, New Moon and words in *asterisks* turn gold). `yes` shows them small in the header. |
+| `CLOSING CARD:` | Optional. `no` leaves off the credits card at the end. |
 | `[date: 2027-02-09]` | Optional, above a scene. The wheel reaches that date just as the scene starts. |
 
 If you leave out the scenes, the generator writes suggested lines from the facts it found.
