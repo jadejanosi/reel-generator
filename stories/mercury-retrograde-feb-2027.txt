@@ -1,0 +1,28 @@
+TITLE: Mercury Stations Retrograde
+SUBTITLE: Pisces into Aquarius, February 2027
+SERIES: The Celestial Ephemeris
+PLANET: Mercury
+WITH: Sun
+FROM: 2027-01-20
+TO: 2027-03-28
+TIME ZONE: America/New_York
+---
+Mercury's next retrograde begins in February 2027. This is its real path, calculated day by day.
+---
+[date: 2027-01-25]
+On January 25, Mercury crosses 20 degrees Aquarius and enters the shadow: the stretch of sky it will cover three times.
+---
+[date: 2027-01-31]
+On January 31, it slips into Pisces.
+---
+[date: 2027-02-09]
+On February 9, Mercury slows to a stop at 5 degrees Pisces and stations retrograde.
+---
+[date: 2027-02-18]
+On February 18, it backs into Aquarius and passes between the Earth and the Sun.
+---
+[date: 2027-03-03]
+On March 3, Mercury stations direct at 20 degrees Aquarius.
+---
+[date: 2027-03-23]
+And on March 23, it clears the shadow and the retrograde cycle is complete.

@@ -1,0 +1,14 @@
+TITLE: Your Title Here
+SUBTITLE: A short line in italics, e.g. a name and a year
+SERIES: Curiosities of Science
+ISSUE: No. II
+VOICE: bm_george
+SEARCH: a general search used when a scene finds nothing, e.g. botanical engraving
+---
+[search: words to find the image for this scene]
+First scene narration. One to three sentences works best.
+---
+[search: words for the next image]
+Second scene narration.
+---
+Keep adding scenes, separated by a line with three dashes.

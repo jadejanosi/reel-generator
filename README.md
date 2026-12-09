@@ -1,0 +1,96 @@
+# Reel generator
+
+Two templates, one folder:
+
+1. **Victorian journal** (any story file): archival plates with slow camera moves.
+2. **Planetary transit** (a story file with a `PLANET:` line): an antique zodiac wheel whose
+   planets move to their real, calculated positions. See "Planetary transit videos" below.
+
+Turns a short script into a silent 1080 x 1920 vertical MP4 in the style of a
+Victorian scientific journal: archival plates with slow Ken Burns camera moves,
+an engraved masthead, figure legends and film grain. You add your own voiceover
+and captions in CapCut.
+
+Each plate stays on screen for as long as its lines take to read aloud at
+150 words per minute. Change `words_per_minute` in `config.json` to match your pace.
+
+## Updates
+
+`make-reel-windows.bat` checks https://github.com/jadejanosi/reel-generator before every video and
+updates this folder by itself. Your own story files and `config.json` are never overwritten.
+With no internet it skips the check and uses the version you have.
+
+## Windows
+
+One time: install Node.js LTS from https://nodejs.org, then double-click `setup-windows.bat`.
+
+Every video:
+1. Copy `stories\TEMPLATE.txt`, rename it, and write your script in it (Notepad is fine).
+2. Drag your story file onto `make-reel-windows.bat` (or double-click it and type the file name).
+3. The `out` folder opens with your MP4 and a `-credits-and-cues.txt` file.
+
+## Mac / Linux
+
+One time: install Node.js LTS, then run `npm install` in this folder.
+Every video: `node pipeline/make-reel.mjs stories/your-story.txt`
+
+## In CapCut
+
+1. Import the MP4.
+2. Record your voiceover while reading the cue sheet in the credits file. It lists the
+   second each plate appears and the lines that go with it.
+3. Use Auto captions. The space under each plate is left empty for them.
+4. Paste the image credits into your Instagram caption.
+
+## Planetary transit videos
+
+Copy `stories\TRANSIT-TEMPLATE.txt`, rename it, fill it in, and drag it onto
+`make-reel-windows.bat` like any other story. Examples: `mercury-retrograde-feb-2027.txt`,
+`pluto-enters-aquarius.txt`.
+
+| Line | What it does |
+| --- | --- |
+| `PLANET:` | Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune or Pluto |
+| `WITH:` | Optional. Other planets to show, separated by commas. Their exact aspects to PLANET are marked. |
+| `FROM:` / `TO:` | The dates the video covers, like `2027-01-20`. Leave both out to show the planet's next retrograde. |
+| `TIME ZONE:` | Optional. Times in the cue sheet and banners, e.g. `America/New_York`. Defaults to your computer's. |
+| `[date: 2027-02-09]` | Optional, above a scene. The wheel reaches that date just as the scene starts. |
+
+If you leave out the scenes, the generator writes suggested lines from the facts it found.
+
+The credits file lists every station, sign change, retrograde shadow and exact aspect with its
+date and time, when each one appears in the video, and your voiceover cues.
+
+How to read the wheel: the angle is the planet's exact zodiac longitude; the path spirals
+inward as time passes, so a retrograde shows as a loop instead of retracing itself. Red path =
+direct motion, blue = retrograde, dots = one per day (or per week for slow planets), so they
+crowd together when the planet stations. For slow planets the degrees are magnified so a few
+degrees of movement fill the screen; the degree numbers show the scale.
+
+Accuracy: positions come from astronomy-engine 2.1.19 (MIT license) and are apparent geocentric
+longitudes on the tropical zodiac. They agree with NASA JPL Horizons within 18 arcseconds for
+every planet from 1990 to 2029; run `node validation/check-against-horizons.mjs` to see the
+comparison. The background is a public-domain 1708 plate from Andreas Cellarius's
+Harmonia Macrocosmica (Library of Congress, Geography and Map Division).
+
+## Choosing a specific image
+
+Put `[image: File:Exact name.jpg]` above a scene to use that Wikimedia Commons file.
+Its license is still checked; if it isn't reusable, the scene's `[search: ...]` is used instead.
+
+## Options
+
+`--wpm 140` slower pacing for one video, `--captions` burn in captions timed to the
+reading pace, `--no-render` prepare images and the cue sheet only.
+
+## Image rules
+
+Only public domain, CC0, CC BY or CC BY-SA images are used (commercial reuse allowed;
+CC BY and CC BY-SA need the credit line). NonCommercial and NoDerivatives images are
+skipped. Archives occasionally mislabel rights, so glance at the credits before posting.
+
+## Tools and licenses
+
+Remotion 4 (free for individuals and companies of up to 3 people, remotion.dev/license),
+sharp (Apache 2.0), astronomy-engine (MIT). The optional AI-voice version (`pipeline/make_reel.py`, Mac/Linux,
+needs Python) uses Kokoro-82M and faster-whisper.

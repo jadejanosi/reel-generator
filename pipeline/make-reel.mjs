@@ -1,0 +1,417 @@
+// Victorian Reel generator: story file in, silent vertical MP4 out.
+//
+//   node pipeline/make-reel.mjs stories/vesalius.txt
+//
+// Works on Windows, macOS and Linux with only Node.js installed.
+// 1. Reads the story file (title, subtitle, scenes).
+// 2. Finds a public-domain / openly licensed archival image for each scene
+//    (Wikimedia Commons, The Met Open Access, Library of Congress) and records credits.
+// 3. Times each plate to a natural reading pace, so you can record your own voiceover.
+// 4. Renders the video with Remotion and writes a credits + voiceover cue sheet.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import sharp from 'sharp';
+import {isTransitStory, makeTransitReel} from './transit.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PUBLIC = path.join(ROOT, 'public');
+const OUT = path.join(ROOT, 'out');
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
+
+const cfgPath = path.join(ROOT, 'config.json');
+const cfg = fs.existsSync(cfgPath) ? JSON.parse(fs.readFileSync(cfgPath, 'utf8')) : {};
+const CONTACT = (cfg.contact || '').trim();
+// Wikimedia asks automated tools to identify themselves with a descriptive User-Agent.
+const USER_AGENT = `VictorianReelGenerator/0.2 (personal video tool${CONTACT ? '; ' + CONTACT : ''})`;
+const SOURCE_ORDER = cfg.sources || ['wikimedia', 'met', 'loc'];
+const MIN_SIDE = 700;
+const MAX_SIDE = 2000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ------------------------------------------------------------ story file */
+
+function parseStory(file) {
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const blocks = text.split(/^\s*---\s*$/m).map((b) => b.trim());
+  const meta = {series: 'Curiosities of Science', issue: 'No. I', search: '', subtitle: ''};
+  for (const line of blocks[0].split('\n')) {
+    const i = line.indexOf(':');
+    if (i > 0) meta[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+  }
+  if (!meta.title) throw new Error('The story file needs a TITLE: line at the top.');
+  meta.scenes = [];
+  for (const b of blocks.slice(1)) {
+    const m = b.match(/\[search:\s*(.+?)\]/i);
+    const im = b.match(/\[image:\s*(.+?)\]/i);
+    const narration = b.replace(/\[(search|image):.*?\]/gi, '').replace(/\s+/g, ' ').trim();
+    if (narration) meta.scenes.push({text: narration, search: m ? m[1].trim() : '', image: im ? im[1].trim() : ''});
+  }
+  if (!meta.scenes.length) throw new Error('The story file has no scenes. Separate scenes with a line containing only ---');
+  return meta;
+}
+
+/* ------------------------------------------------------------ archives */
+
+const RETRIES = Number(process.env.REEL_RETRIES || 4);
+
+// Archives sometimes answer "too many requests" (429) or drop a connection; wait and retry.
+async function fetchRetry(url, timeoutMs = 30000) {
+  let last;
+  for (let attempt = 0; attempt <= RETRIES; attempt++) {
+    try {
+      const res = await fetch(url, {headers: {'User-Agent': USER_AGENT}, signal: AbortSignal.timeout(timeoutMs)});
+      if (res.ok) return res;
+      last = new Error(`HTTP ${res.status}`);
+      if (!(res.status === 429 || res.status >= 500)) throw last;
+      const ra = Number(res.headers.get('retry-after'));
+      await sleep(Math.min(60, ra || 6 * (attempt + 1)) * 1000);
+    } catch (e) {
+      if (String(e.message).startsWith('HTTP 4') && !String(e.message).includes('429')) throw e;
+      last = e;
+      await sleep(6000 * (attempt + 1));
+    }
+  }
+  throw last;
+}
+
+async function getJson(url, timeoutMs = 30000) {
+  return (await fetchRetry(url, timeoutMs)).json();
+}
+
+const stripHtml = (s) =>
+  (s || '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .trim();
+
+const OK_LICENSE = /^(public domain|pd|cc0|cc[- ]by(-sa)?[- ]?\d|cc[- ]by(-sa)?$|no restrictions)/i;
+const BAD_LICENSE = /(nc|nd|noncommercial|noderiv|fair use|copyrighted)/i;
+
+async function searchWikimedia(query) {
+  const params = new URLSearchParams({
+    action: 'query',
+    format: 'json',
+    generator: 'search',
+    gsrsearch: `${query} filetype:bitmap`,
+    gsrnamespace: '6',
+    gsrlimit: '20',
+    prop: 'imageinfo',
+    iiprop: 'url|size|mime|extmetadata',
+    iiurlwidth: String(MAX_SIDE),
+  });
+  return wikimediaPages(await getJson(`https://commons.wikimedia.org/w/api.php?${params}`));
+}
+
+// A specific Commons file named in the story with [image: File:Name.jpg]. Its license is still checked.
+async function wikimediaFile(title) {
+  const params = new URLSearchParams({
+    action: 'query',
+    format: 'json',
+    titles: title.startsWith('File:') ? title : `File:${title}`,
+    prop: 'imageinfo',
+    iiprop: 'url|size|mime|extmetadata',
+    iiurlwidth: String(MAX_SIDE),
+  });
+  return wikimediaPages(await getJson(`https://commons.wikimedia.org/w/api.php?${params}`));
+}
+
+function wikimediaPages(data) {
+  const pages = Object.values(data?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+  const out = [];
+  for (const p of pages) {
+    const ii = (p.imageinfo || [{}])[0];
+    if (!['image/jpeg', 'image/png', 'image/tiff'].includes(ii.mime)) continue;
+    const meta = ii.extmetadata || {};
+    const lic = stripHtml(meta.LicenseShortName?.value);
+    if (!lic || BAD_LICENSE.test(lic) || !OK_LICENSE.test(lic)) continue;
+    out.push({
+      id: `wikimedia:${p.pageid}`,
+      source: 'Wikimedia Commons',
+      title: stripHtml(meta.ObjectName?.value) || p.title.replace('File:', '').replace(/\.[^.]+$/, ''),
+      creator: stripHtml(meta.Artist?.value).slice(0, 120),
+      date: stripHtml(meta.DateTimeOriginal?.value).slice(0, 40),
+      license: lic,
+      page: ii.descriptionurl || '',
+      url: ii.thumburl || ii.url,
+      width: ii.width || 0,
+      height: ii.height || 0,
+    });
+  }
+  return out;
+}
+
+async function searchMet(query) {
+  const q = new URLSearchParams({q: query, hasImages: 'true', limit: '25'});
+  const ids = (await getJson(`https://collectionapi.metmuseum.org/public/collection/v1.1/search?${q}`)).objectIDs || [];
+  const out = [];
+  for (const id of ids.slice(0, 25)) {
+    let d;
+    try {
+      d = await getJson(`https://collectionapi.metmuseum.org/public/collection/v1/objects/${id}`);
+    } catch {
+      continue;
+    }
+    if (!d.isPublicDomain || !d.primaryImage) continue;
+    out.push({
+      id: `met:${id}`,
+      source: 'The Metropolitan Museum of Art',
+      title: d.title || 'Untitled',
+      creator: d.artistDisplayName || '',
+      date: d.objectDate || '',
+      license: 'Public domain (CC0, Met Open Access)',
+      page: d.objectURL || '',
+      url: d.primaryImage,
+      width: 0,
+      height: 0,
+    });
+    if (out.length >= 8) break;
+  }
+  return out;
+}
+
+async function searchLoc(query) {
+  const q = new URLSearchParams({q: query, fo: 'json', c: '25'});
+  const data = await getJson(`https://www.loc.gov/pictures/search/?${q}`, 45000);
+  const out = [];
+  for (const r of data.results || []) {
+    const full = r.image?.full || '';
+    const item = r.links?.item;
+    if (!full.includes('tile.loc.gov') || !item) continue;
+    let it;
+    try {
+      it = (await getJson(item.replace(/\/$/, '') + '/?fo=json', 45000)).item || {};
+    } catch {
+      continue;
+    }
+    if (!(it.rights_information || '').toLowerCase().includes('no known restrictions')) continue;
+    const c0 = (it.creators || [])[0];
+    out.push({
+      id: `loc:${it.id || item}`,
+      source: 'Library of Congress',
+      title: r.title || 'Untitled',
+      creator: c0 && typeof c0 === 'object' ? c0.title || '' : '',
+      date: it.date || it.created_published_date || '',
+      license: 'No known restrictions on publication (Library of Congress)',
+      page: item,
+      url: full.replace(/r\.jpg$/, 'v.jpg'),
+      fallback: full,
+      width: 0,
+      height: 0,
+    });
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+const SEARCHERS = {wikimedia: searchWikimedia, met: searchMet, loc: searchLoc};
+const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'of', 'a', 'an', 'in', 'on', 'to']);
+const words = (t) => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w)));
+
+async function download(c, dir, name) {
+  for (const url of [c.url, c.fallback].filter(Boolean)) {
+    try {
+      const res = await fetchRetry(url, 90000);
+      const buf = Buffer.from(await res.arrayBuffer());
+      const img = sharp(buf, {limitInputPixels: false}).rotate();
+      const m = await img.metadata();
+      if (Math.min(m.width, m.height) < MIN_SIDE * 0.7) continue;
+      const file = `${name}.jpg`;
+      const info = await img
+        .resize({width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true})
+        .flatten({background: '#ffffff'})
+        .jpeg({quality: 90})
+        .toFile(path.join(dir, file));
+      return {...c, file, width: info.width, height: info.height};
+    } catch {
+      // try the next URL or candidate
+    }
+  }
+  return null;
+}
+
+async function findImage(queries, used, dir, name) {
+  const leftovers = [];
+  for (const [qi, q] of queries.entries()) {
+    const isLast = qi === queries.length - 1;
+    let cands = [];
+    for (const src of SOURCE_ORDER) {
+      try {
+        cands = cands.concat(await SEARCHERS[src](q));
+      } catch (e) {
+        console.log(`     (${src} search failed for "${q}": ${String(e.message).slice(0, 80)})`);
+      }
+      await sleep(300);
+    }
+    const qw = words(q);
+    const scored = cands
+      .filter((c) => !used.has(c.id) && !(c.width && c.height && Math.min(c.width, c.height) < MIN_SIDE))
+      .map((c) => ({c, score: [...words(c.title)].filter((w) => qw.has(w)).length}))
+      .sort((a, b) => b.score - a.score);
+    for (const {c, score} of scored) {
+      if (score === 0) {
+        // Unrelated-looking results are only a last resort, and only from the story's general SEARCH line.
+        if (isLast) leftovers.push(c);
+        continue;
+      }
+      const got = await download(c, dir, name);
+      if (got) return got;
+    }
+  }
+  for (const c of leftovers) {
+    if (used.has(c.id)) continue;
+    const got = await download(c, dir, name);
+    if (got) return got;
+  }
+  return null;
+}
+
+function shortCaption(p) {
+  let title = p.title.replace(/\s+/g, ' ').trim();
+  if (title.length > 70) title = title.slice(0, 67).replace(/\s+\S*$/, '') + '…';
+  const date = (p.date || '').replace(/\s+/g, ' ').trim();
+  return `${title}${date && date.length < 30 ? ', ' + date : ''}. ${p.source}.`;
+}
+
+/* ------------------------------------------------------------ timing */
+
+function pacedTiming(scenes, wpm) {
+  const perWord = 60 / wpm;
+  let t = 0.4;
+  const spans = [];
+  const timed = [];
+  for (const sc of scenes) {
+    const start = t;
+    for (const tok of sc.text.split(' ')) {
+      const d = perWord * (1 + 0.04 * Math.max(0, tok.length - 6));
+      timed.push({text: tok, start: +t.toFixed(3), end: +(t + d).toFixed(3)});
+      t += d;
+      if (/[.!?]$/.test(tok)) t += 0.35;
+      else if (/[,;:]$/.test(tok)) t += 0.15;
+    }
+    spans.push([start, t]);
+    t += 0.6;
+  }
+  return {spans, timed};
+}
+
+const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'reel';
+
+/* ------------------------------------------------------------ main */
+
+async function main() {
+  const args = process.argv.slice(2);
+  const storyFile = args.find((a) => !a.startsWith('--'));
+  if (!storyFile) {
+    console.log('Usage: make-reel stories\\your-story.txt   [--captions] [--wpm 140] [--no-render]');
+    process.exit(1);
+  }
+  const flag = (n) => args.includes(n);
+  const wpmIdx = args.indexOf('--wpm');
+  const wpm = wpmIdx >= 0 ? Number(args[wpmIdx + 1]) : cfg.words_per_minute || 150;
+  const useCaptions = flag('--captions') || cfg.captions === true;
+
+  // Story files with a PLANET: line use the planetary transit template.
+  if (isTransitStory(fs.readFileSync(path.resolve(storyFile), 'utf8'))) {
+    return makeTransitReel(storyFile, {root: ROOT, cfg, args});
+  }
+
+  const story = parseStory(path.resolve(storyFile));
+  const slug = slugify(story.title);
+  const assetDir = path.join(PUBLIC, 'reel');
+  fs.rmSync(assetDir, {recursive: true, force: true});
+  fs.mkdirSync(assetDir, {recursive: true});
+  fs.mkdirSync(OUT, {recursive: true});
+
+  console.log('1/3  Finding archival images');
+  const used = new Set();
+  const picks = [];
+  for (const [i, sc] of story.scenes.entries()) {
+    const name = `plate_${String(i).padStart(2, '0')}`;
+    let pick = null;
+    if (sc.image) {
+      try {
+        const [c] = await wikimediaFile(sc.image);
+        if (c) pick = await download(c, assetDir, name);
+        else console.log(`     ("${sc.image}" was not found or its license is not reusable; searching instead)`);
+      } catch (e) {
+        console.log(`     (could not fetch "${sc.image}": ${String(e.message).slice(0, 80)})`);
+      }
+    }
+    const queries = [sc.search, story.search].filter(Boolean);
+    if (!pick) pick = await findImage(queries, used, assetDir, name);
+    if (pick) {
+      used.add(pick.id);
+      console.log(`  scene ${i + 1}: ${pick.title.slice(0, 70)}  [${pick.source}, ${pick.license}]`);
+    } else console.log(`  scene ${i + 1}: no image found, the plate will stay blank`);
+    picks.push(pick);
+  }
+
+  console.log(`2/3  Timing each plate to a reading pace of ${wpm} words per minute`);
+  const {spans, timed} = pacedTiming(story.scenes, wpm);
+  const total = spans[spans.length - 1][1] + 0.6;
+  const scenes = story.scenes.map((sc, i) => {
+    const p = picks[i];
+    return {
+      start: i === 0 ? 0 : +(spans[i][0] - 0.2).toFixed(3),
+      end: i === spans.length - 1 ? +total.toFixed(3) : +(spans[i + 1][0] - 0.2).toFixed(3),
+      image: p ? `reel/${p.file}` : null,
+      width: p ? p.width : 0,
+      height: p ? p.height : 0,
+      figure: `Fig. ${ROMAN[i % ROMAN.length]}.`,
+      caption: p ? shortCaption(p) : '',
+      credit: p ? `${p.source} · ${p.license}` : '',
+    };
+  });
+  const sources = [...new Set(picks.filter(Boolean).map((p) => p.source))].sort();
+  const props = {
+    series: story.series,
+    issue: story.issue,
+    title: story.title,
+    subtitle: story.subtitle || '',
+    audio: null,
+    durationSeconds: +total.toFixed(3),
+    scenes,
+    words: useCaptions ? timed : [],
+    sources: sources.length ? sources : ['public archives'],
+    brand: story.brand || '',
+    tags: story.tags || '',
+  };
+  fs.writeFileSync(path.join(PUBLIC, 'reel.json'), JSON.stringify(props, null, 2));
+
+  const lines = [story.title, '', 'IMAGE CREDITS (paste into your Instagram caption or keep for your records)', ''];
+  picks.forEach((p, i) => {
+    if (!p) return;
+    lines.push(
+      `Fig. ${ROMAN[i % ROMAN.length]}. ${p.title}${p.creator ? ', ' + p.creator : ''}${p.date ? ', ' + p.date : ''}. ` +
+        `${p.source}. License: ${p.license}. ${p.page}`,
+    );
+  });
+  lines.push('', 'VOICEOVER CUE SHEET (when each plate appears; read its lines while it is on screen)', '');
+  story.scenes.forEach((sc, i) => lines.push(`${fmt(scenes[i].start)}  Fig. ${ROMAN[i % ROMAN.length]}.  ${sc.text}`, ''));
+  lines.push(`Video length: ${fmt(total + 2.5)} (includes a 2.5-second closing card).`);
+  const credits = path.join(OUT, `${slug}-credits-and-cues.txt`);
+  fs.writeFileSync(credits, lines.join('\n') + '\n');
+  console.log(`     credits and voiceover cues: ${credits}`);
+
+  if (flag('--no-render')) return console.log('Skipping render (--no-render).');
+
+  console.log('3/3  Rendering the video with Remotion (this takes a few minutes)');
+  const outFile = path.join(OUT, `${slug}.mp4`);
+  const cmd = ['remotion', 'render', 'src/index.ts', 'VictorianReel', `out/${slug}.mp4`, '--props=public/reel.json'];
+  if (process.env.REMOTION_BROWSER) cmd.push(`--browser-executable=${process.env.REMOTION_BROWSER}`);
+  const r = spawnSync('npx', cmd, {cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32'});
+  if (r.status !== 0) process.exit(r.status || 1);
+  console.log(`\nDone. Your Reel is at: ${outFile}`);
+}
+
+main().catch((e) => {
+  console.error('\nSomething went wrong: ' + e.message);
+  process.exit(1);
+});

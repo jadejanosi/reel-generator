@@ -1,0 +1,16 @@
+TITLE: Mercury Stations Retrograde
+SUBTITLE: A short line in italics, for example the signs and the month
+SERIES: The Celestial Ephemeris
+PLANET: Mercury
+WITH: Sun
+FROM: 2027-01-20
+TO: 2027-03-28
+TIME ZONE: America/New_York
+---
+[date: 2027-01-20]
+Your opening line. Each scene is what you will say while it is on screen.
+---
+[date: 2027-02-09]
+The date line above a scene is optional. It makes the wheel reach that date just as the scene starts, so your words and the planet line up.
+---
+Keep adding scenes, separated by a line with three dashes.
