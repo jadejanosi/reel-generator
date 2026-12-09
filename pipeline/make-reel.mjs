@@ -225,6 +225,11 @@ async function download(c, dir, name) {
       const info = await img
         .resize({width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true})
         .flatten({background: '#ffffff'})
+        // Bake the sepia "printed plate" tone into the file. Doing it with live CSS filters and
+        // blend modes made Chrome drop or mis-draw single frames during crossfades.
+        .modulate({brightness: 0.97, saturation: 0.55})
+        .tint({r: 150, g: 118, b: 78})
+        .linear(0.92, 14)
         .jpeg({quality: 90})
         .toFile(path.join(dir, file));
       return {...c, file, width: info.width, height: info.height};

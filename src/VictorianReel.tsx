@@ -24,7 +24,6 @@ export const OUTRO_SECONDS = 2.5;
 
 // Palette: aged rag paper, iron-gall ink, oxblood accent.
 const PAPER = '#e9dcc0';
-const PAPER_DARK = '#cdb88f';
 const INK = '#2a1f17';
 const INK_SOFT = '#5a4634';
 const OXBLOOD = '#7d1d17';
@@ -58,45 +57,27 @@ export type ReelProps = {
 
 /* ---------- Paper, grain and vignette ---------- */
 
+// Paper and grain are pre-made images (public/atlas, shared with the transit template).
+// Live SVG noise filters made Chrome draw some frames wrong (tiled text, missing layers).
 const Paper: React.FC = () => (
-  <AbsoluteFill
-    style={{
-      background: `radial-gradient(ellipse at 50% 40%, ${PAPER} 0%, #e2d2b1 55%, ${PAPER_DARK} 100%)`,
-    }}
-  >
-    <svg width="1080" height="1920" style={{position: 'absolute', opacity: 0.55, mixBlendMode: 'multiply'}}>
-      <filter id="fibers">
-        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.04" numOctaves={4} seed={3} />
-        <feColorMatrix
-          values="0 0 0 0 0.55  0 0 0 0 0.45  0 0 0 0 0.30  0 0 0 0.35 0"
-        />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#fibers)" />
-    </svg>
-    {/* foxing spots */}
-    <svg width="1080" height="1920" style={{position: 'absolute', opacity: 0.12, mixBlendMode: 'multiply'}}>
-      <filter id="foxing">
-        <feTurbulence type="turbulence" baseFrequency="0.006" numOctaves={2} seed={11} />
-        <feColorMatrix values="0 0 0 0 0.5  0 0 0 0 0.33  0 0 0 0 0.15  0 0 0 -2.2 1.05" />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#foxing)" />
-    </svg>
+  <AbsoluteFill>
+    <Img src={staticFile('atlas/paper.jpg')} style={{width: '100%', height: '100%'}} />
+    <AbsoluteFill
+      style={{background: 'radial-gradient(ellipse at 50% 42%, rgba(250,240,215,0.35) 0%, rgba(250,240,215,0) 60%)'}}
+    />
   </AbsoluteFill>
 );
 
 const Grain: React.FC = () => {
   const frame = useCurrentFrame();
-  // A new grain pattern every 2 frames reads as film, not static.
-  const seed = Math.floor(frame / 2) % 50;
+  // A different grain image every 2 frames reads as film, not static.
+  const k = Math.floor(frame / 2) % 6;
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
-      <svg width="1080" height="1920" style={{position: 'absolute', opacity: 0.16, mixBlendMode: 'multiply'}}>
-        <filter id={`grain-${seed}`}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={1} seed={seed} />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter={`url(#grain-${seed})`} />
-      </svg>
+      <Img
+        src={staticFile(`atlas/grain-${k}.jpg`)}
+        style={{width: '100%', height: '100%', opacity: 0.4, mixBlendMode: 'multiply'}}
+      />
       <AbsoluteFill
         style={{
           background: 'radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(40,22,8,0.42) 100%)',
@@ -287,8 +268,6 @@ const PlateImage: React.FC<{scene: Scene; index: number; durationFrames: number}
           height: '100%',
           objectFit: 'cover',
           transform: `scale(${s}) translate(${x}%, ${y}%)`,
-          filter: 'sepia(0.45) contrast(1.08) brightness(0.98) saturate(0.85)',
-          mixBlendMode: 'multiply',
         }}
       />
     </AbsoluteFill>
