@@ -110,55 +110,18 @@ function fmtLon(lon: number) {
 
 /* ---------- paper, plate and grain ---------- */
 
-const Paper: React.FC = () => (
-  <AbsoluteFill style={{background: `radial-gradient(ellipse at 50% 42%, ${PAPER} 0%, #e3d3b0 58%, ${PAPER_DARK} 100%)`}}>
-    <svg width={W} height={H} style={{position: 'absolute', opacity: 0.5, mixBlendMode: 'multiply'}}>
-      <filter id="t-fibers">
-        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.04" numOctaves={4} seed={5} />
-        <feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.45  0 0 0 0 0.30  0 0 0 0.35 0" />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#t-fibers)" />
-    </svg>
-  </AbsoluteFill>
+// Paper, plate and grain are pre-made images (public/atlas). Drawing them live with SVG filters
+// and CSS masks made Chrome drop or tile some frames, which showed up as jumps in the video.
+const Background: React.FC<{src: string | null}> = ({src}) => (
+  <Img src={staticFile(src || 'atlas/paper.jpg')} style={{position: 'absolute', left: 0, top: 0, width: W, height: H}} />
 );
-
-const Plate: React.FC<{src: string; frame: number; total: number}> = ({src, frame, total}) => {
-  // Cellarius plate: its star-chart disc (center 792,669; radius 600 in the 1600-px file) sits behind the wheel.
-  const s = 0.86;
-  const drift = interpolate(frame, [0, total], [1, 1.035]);
-  return (
-    <AbsoluteFill style={{opacity: 0.62}}>
-      <Img
-        src={staticFile(src)}
-        style={{
-          position: 'absolute',
-          width: 1600 * s,
-          left: CX - 792 * s,
-          top: CY - 669 * s,
-          transform: `scale(${drift})`,
-          transformOrigin: `${792 * s}px ${669 * s}px`,
-          filter: 'sepia(0.35) saturate(0.9) contrast(0.95)',
-          WebkitMaskImage:
-            'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 14%, rgba(0,0,0,1) 86%, rgba(0,0,0,0) 100%)',
-        }}
-      />
-      <AbsoluteFill style={{background: PAPER, mixBlendMode: 'color', opacity: 0.25}} />
-    </AbsoluteFill>
-  );
-};
 
 const Grain: React.FC = () => {
   const frame = useCurrentFrame();
-  const seed = Math.floor(frame / 2) % 40;
+  const k = Math.floor(frame / 2) % 6;
   return (
     <AbsoluteFill style={{pointerEvents: 'none'}}>
-      <svg width={W} height={H} style={{position: 'absolute', opacity: 0.13, mixBlendMode: 'multiply'}}>
-        <filter id={`t-grain-${seed}`}>
-          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves={1} seed={seed} />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter={`url(#t-grain-${seed})`} />
-      </svg>
+      <Img src={staticFile(`atlas/grain-${k}.jpg`)} style={{position: 'absolute', left: 0, top: 0, width: W, height: H, opacity: 0.55, mixBlendMode: 'multiply'}} />
       <AbsoluteFill style={{background: 'radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 58%, rgba(40,22,8,0.4) 100%)'}} />
     </AbsoluteFill>
   );
@@ -620,8 +583,7 @@ export const TransitReel: React.FC<TransitProps> = (p) => {
 
   return (
     <AbsoluteFill style={{backgroundColor: PAPER}}>
-      <Paper />
-      {p.background ? <Plate src={p.background} frame={frame} total={durationInFrames} /> : null}
+      <Background src={p.background} />
 
       {/* the wheel, clipped to its own window between header and readout */}
       <div style={{position: 'absolute', left: 0, top: 360, width: W, height: 1040, overflow: 'hidden'}}>

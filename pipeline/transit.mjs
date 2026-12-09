@@ -28,7 +28,7 @@ export const OUTRO_SECONDS = 3;
 const MIN_SECONDS = 14;
 
 const BACKGROUND = {
-  file: 'atlas/cellarius-stellatum-australe.jpg',
+  file: 'atlas/transit-background.jpg', // paper with the Cellarius plate baked in (see atlas/cellarius-stellatum-australe.jpg)
   credit:
     'Andreas Cellarius, "Haemisphaerium Stellatum Australe Antiquum," plate 27 of Harmonia Macrocosmica ' +
     '(Amsterdam: Gerard Valk and Petrus Schenk, 1708). Library of Congress, Geography and Map Division, ' +
