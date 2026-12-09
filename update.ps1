@@ -24,6 +24,7 @@ try {
     $rel = $_.FullName.Substring($src.FullName.Length + 1)
     $dest = Join-Path $root $rel
     # Never overwrite your stories or settings, and never the launcher that is running right now.
+    if ($rel -like 'node_modules*' -or $rel -like 'out\*') { return }
     $keepYours = (($rel -like 'stories\*' -or $rel -eq 'config.json') -and (Test-Path $dest)) -or $rel -eq 'make-reel-windows.bat'
     if (-not $keepYours) {
       New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force | Out-Null
