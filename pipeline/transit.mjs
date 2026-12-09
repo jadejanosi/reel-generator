@@ -277,7 +277,9 @@ export async function makeTransitReel(storyFile, {root, cfg = {}, args = []}) {
 
   console.log(`2/3  Timing the animation to a reading pace of ${wpm} words per minute`);
   const {spans, total: spoken} = pacedTiming(scenes, wpm);
-  const duration = Math.max(MIN_SECONDS, spoken);
+  // LENGTH: 12 sets the video length in seconds; otherwise it follows the narration.
+  const fixedLength = Number(meta.length || 0);
+  const duration = fixedLength > 0 ? fixedLength : Math.max(MIN_SECONDS, spoken);
   // Anchors: FROM at 0 s, each scene's [date:] at that scene's start, TO at the end.
   const anchors = [[0, meta.from.getTime()]];
   scenes.forEach((sc, i) => {
@@ -285,7 +287,7 @@ export async function makeTransitReel(storyFile, {root, cfg = {}, args = []}) {
     const t = sc.date.getTime();
     const s = Math.max(0, spans[i][0] - 0.4);
     const [ls, ld] = anchors[anchors.length - 1];
-    if (t > ld && t < meta.to.getTime() && s > ls + 0.5) anchors.push([s, t]);
+    if (t > ld && t < meta.to.getTime() && s > ls + 0.5 && s < duration - 0.5) anchors.push([s, t]);
     else console.log(`     (scene ${i + 1}'s [date:] is out of order or outside FROM/TO, so it was ignored)`);
   });
   anchors.push([duration, meta.to.getTime()]);

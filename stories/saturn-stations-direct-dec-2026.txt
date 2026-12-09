@@ -1,0 +1,9 @@
+TITLE: Saturn Stations Direct
+SUBTITLE: 7°55′ Aries, December 10, 2026
+SERIES: The Celestial Ephemeris
+PLANET: Saturn
+FROM: 2026-09-20
+TO: 2027-02-20
+LENGTH: 12
+TIME ZONE: America/New_York
+CLOSING CARD: no

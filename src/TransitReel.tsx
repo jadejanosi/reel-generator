@@ -487,7 +487,9 @@ export const TransitReel: React.FC<TransitProps> = (p) => {
   }, [p.frames.lon]);
 
   // Camera: establish the whole wheel, push in toward the path, pull back out before the end.
-  const zoomP = interpolate(frame, [1.4 * fps, 4.2 * fps, mainEnd - 2.8 * fps, mainEnd - 0.6 * fps], [0, 1, 1, 0], {
+  // Without a closing card the camera stays in close to the end.
+  const zoomOutAt = p.outro === false ? [mainEnd + 10 * fps, mainEnd + 11 * fps] : [mainEnd - 2.8 * fps, mainEnd - 0.6 * fps];
+  const zoomP = interpolate(frame, [1.4 * fps, 4.2 * fps, zoomOutAt[0], zoomOutAt[1]], [0, 1, 1, 0], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
     easing: Easing.inOut(Easing.cubic),
