@@ -32,17 +32,23 @@ const SLIDE = 9; // frames for the slide between scenes
 const SHOT = 2.1; // target seconds per shot inside a scene
 const AIM_TH = 640; // with TALKING HEAD: yes, details are framed in the upper part of the screen, above you
 
-export type ArchiveScene = Scene & {text?: string; focus?: {x: number; y: number}; circle?: boolean};
+export type ArchiveScene = Scene & {
+  text?: string;
+  focus?: {x: number; y: number};
+  circle?: boolean;
+  shots?: {image: string; width: number; height: number; focus?: {x: number; y: number}}[];
+};
 export type ArchiveProps = Omit<ReelProps, 'scenes'> & {cta?: string; talkingHead?: boolean; scenes: ArchiveScene[]};
 
-type Shot = {kind: 'wide' | 'detail' | 'mid'; from: number; dur: number};
+type Pic = {image: string | null; width: number; height: number; focus?: {x: number; y: number}};
+type Shot = {pic: Pic; from: number; dur: number};
 
-const shotsFor = (durFrames: number, fps: number): Shot[] => {
-  const n = Math.max(1, Math.round(durFrames / fps / SHOT));
-  const each = durFrames / n;
-  const kinds: Shot['kind'][] = ['wide', 'detail', 'mid'];
-  return Array.from({length: n}, (_, k) => ({
-    kind: kinds[k % 3],
+// One shot per picture: a scene never shows the same picture twice in a row.
+const shotsFor = (scene: ArchiveScene, durFrames: number): Shot[] => {
+  const pics: Pic[] = scene.shots && scene.shots.length ? scene.shots : [scene];
+  const each = durFrames / pics.length;
+  return pics.map((pic, k) => ({
+    pic,
     from: Math.round(k * each),
     dur: Math.round((k + 1) * each) - Math.round(k * each),
   }));
@@ -50,42 +56,32 @@ const shotsFor = (durFrames: number, fps: number): Shot[] => {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-// Where the camera looks, for one shot at local frame f.
-const camera = (scene: ArchiveScene, shot: Shot, f: number, index: number) => {
-  const fx = scene.focus?.x ?? 0.5;
-  const fy = scene.focus?.y ?? 0.45;
+// One slow, steady move per shot: a gentle push in or pull back, with a little drift.
+const camera = (pic: Pic, shot: Shot, f: number, index: number) => {
+  const fx = pic.focus?.x ?? 0.5;
+  const fy = pic.focus?.y ?? 0.45;
   const t = clamp(f / Math.max(1, shot.dur), 0, 1);
-  // A quick "snap" at the start of every shot, then a slow drift.
-  const snap = interpolate(f, [0, 8], [1.07, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-    easing: Easing.out(Easing.cubic),
-  });
+  const e = Easing.inOut(Easing.quad)(t);
   const side = index % 2 === 0 ? 1 : -1;
-  if (shot.kind === 'detail') {
-    return {z: (1.75 + 0.12 * t) * snap, cx: fx, cy: fy};
-  }
-  if (shot.kind === 'mid') {
-    return {z: (1.32 - 0.08 * t) * snap, cx: fx + side * (0.12 - 0.06 * t), cy: fy + 0.04};
-  }
-  return {z: (1.0 + 0.07 * t) * snap, cx: fx + side * 0.03 * (1 - t), cy: 0.5};
+  if (index % 2 === 0) return {z: 1.02 + 0.12 * e, cx: fx + side * 0.04 * (1 - e), cy: 0.5 + (fy - 0.5) * e};
+  return {z: 1.16 - 0.12 * e, cx: fx - side * 0.04 * e, cy: fy + (0.5 - fy) * e};
 };
 
 // aimY: the screen height where the camera puts the detail (higher when you appear in the lower half).
 const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number; aimY: number}> = ({
-  scene,
+  scene: sceneIn,
   index,
   durFrames,
   aimY,
 }) => {
   const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
+  const shots = shotsFor(sceneIn, durFrames);
+  const k = Math.max(0, shots.findIndex((s) => frame >= s.from && frame < s.from + s.dur));
+  const shot = shots[k] || shots[shots.length - 1];
+  const scene = {...sceneIn, ...shot.pic};
   if (!scene.image || !scene.width || !scene.height) {
     return <AbsoluteFill style={{background: BLACK}} />;
   }
-  const shots = shotsFor(durFrames, fps);
-  const k = Math.max(0, shots.findIndex((s) => frame >= s.from && frame < s.from + s.dur));
-  const shot = shots[k] || shots[shots.length - 1];
   const f = frame - shot.from;
   const {z, cx, cy} = camera(scene, shot, f, index + k);
   const s0 = Math.max(W / scene.width, H / scene.height);
@@ -120,7 +116,7 @@ const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number; ai
         }}
       />
       {/* Off unless a scene asks for it: the automatic spot is the busiest detail, not always what matters. */}
-      {shot.kind === 'detail' && scene.circle ? (
+      {scene.circle ? (
         <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0}}>
           <ellipse
             cx={fx}

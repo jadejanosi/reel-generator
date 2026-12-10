@@ -284,7 +284,16 @@ async function findFocus(file) {
   }
 }
 
+const titleKey = (c) => 'title:' + c.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
 async function findImage(queries, used, dir, name) {
+  return (await findImages(queries, used, dir, name, 1))[0] || null;
+}
+
+// Up to `count` different on-topic pictures, searching each archive only once.
+async function findImages(queries, used, dir, name, count) {
+  const found = [];
+  const fileName = () => (count > 1 ? `${name}_${found.length}` : name);
   const leftovers = [];
   for (const [qi, q] of queries.entries()) {
     const isLast = qi === queries.length - 1;
@@ -300,7 +309,13 @@ async function findImage(queries, used, dir, name) {
     const qw = words(q);
     const scored = cands
       .filter((c) => !used.has(c.id) && !(c.width && c.height && Math.min(c.width, c.height) < MIN_SIDE))
-      .map((c) => ({c, score: [...words(c.title)].filter((w) => qw.has(w)).length}))
+      .filter((c) => !used.has(titleKey(c)))
+      .map((c) => {
+        const tw = words(c.title);
+        const score = [...tw].filter((w) => qw.has(w)).length;
+        // A short title fully made of search words ("Cicero") counts as a full match.
+        return {c, score: score && score === tw.size ? Math.max(score, 2) : score};
+      })
       .sort((a, b) => b.score - a.score);
     // The archive look wants on-topic pictures: at least two words of the search must be in the title.
     const need = ARCHIVE_GRADE ? Math.min(2, qw.size) : 1;
@@ -311,16 +326,26 @@ async function findImage(queries, used, dir, name) {
         if (isLast && !ARCHIVE_GRADE) leftovers.push(c);
         continue;
       }
-      const got = await download(c, dir, name);
-      if (got) return got;
+      if (used.has(c.id) || used.has(titleKey(c))) continue;
+      const got = await download(c, dir, fileName());
+      if (got) {
+        used.add(c.id);
+        // Museums often hold several prints of the same picture; never show two of them.
+        used.add(titleKey(c));
+        found.push(got);
+        if (found.length >= count) return found;
+      }
     }
   }
   for (const c of leftovers) {
-    if (used.has(c.id)) continue;
-    const got = await download(c, dir, name);
-    if (got) return got;
+    if (found.length || used.has(c.id)) continue;
+    const got = await download(c, dir, fileName());
+    if (got) {
+      used.add(c.id);
+      found.push(got);
+    }
   }
-  return null;
+  return found;
 }
 
 function shortCaption(p) {
@@ -383,41 +408,49 @@ async function main() {
   fs.mkdirSync(assetDir, {recursive: true});
   fs.mkdirSync(OUT, {recursive: true});
 
+  // Timing first: the archive look gives each ~3-second shot its own picture.
+  const {spans, timed} = pacedTiming(story.scenes, wpm);
   console.log('1/3  Finding archival images');
   const used = new Set();
-  const picks = [];
+  const picks = []; // one list of pictures per scene
   for (const [i, sc] of story.scenes.entries()) {
     const name = `plate_${String(i).padStart(2, '0')}`;
-    let pick = null;
+    const dur = (i + 1 < spans.length ? spans[i + 1][0] : spans[i][1] + 0.6) - spans[i][0];
+    const want = archive ? Math.max(1, Math.min(4, Math.round(dur / 3))) : 1;
+    const got = [];
     if (sc.image) {
       try {
         const [c] = await wikimediaFile(sc.image);
-        if (c) pick = await download(c, assetDir, name);
-        else console.log(`     ("${sc.image}" was not found or its license is not reusable; searching instead)`);
+        const d = c ? await download(c, assetDir, `${name}_pin`) : null;
+        if (d) {
+          used.add(d.id);
+          got.push(d);
+        } else console.log(`     ("${sc.image}" was not found or its license is not reusable; searching instead)`);
       } catch (e) {
         console.log(`     (could not fetch "${sc.image}": ${String(e.message).slice(0, 80)})`);
       }
     }
     const queries = [sc.search, story.search].filter(Boolean);
-    if (!pick) pick = await findImage(queries, used, assetDir, name);
-    if (!pick && archive && picks.find(Boolean)) {
-      pick = picks.find(Boolean);
-      console.log(`  scene ${i + 1}: nothing on-topic found, reusing the first picture (try a different [search: ...])`);
-      picks.push(pick);
-      continue;
+    if (got.length < want) got.push(...(await findImages(queries, used, assetDir, name, want - got.length)));
+    if (!got.length && archive) {
+      // Borrow a picture from an earlier scene, but never the one just before, so no picture repeats back to back.
+      const earlier = picks.slice(0, Math.max(0, i - 1)).flat();
+      if (earlier.length) {
+        got.push(earlier[i % earlier.length]);
+        console.log(`  scene ${i + 1}: nothing on-topic found, borrowing an earlier picture (try a different [search: ...])`);
+        picks.push(got);
+        continue;
+      }
     }
-    if (pick) {
-      used.add(pick.id);
-      console.log(`  scene ${i + 1}: ${pick.title.slice(0, 70)}  [${pick.source}, ${pick.license}]`);
-    } else console.log(`  scene ${i + 1}: no image found, the plate will stay blank`);
-    picks.push(pick);
+    if (got.length) for (const g of got) console.log(`  scene ${i + 1}: ${g.title.slice(0, 70)}  [${g.source}, ${g.license}]`);
+    else console.log(`  scene ${i + 1}: no image found, the plate will stay blank`);
+    picks.push(got);
   }
 
   console.log(`2/3  Timing each plate to a reading pace of ${wpm} words per minute`);
-  const {spans, timed} = pacedTiming(story.scenes, wpm);
   const total = spans[spans.length - 1][1] + 0.6;
   const scenes = story.scenes.map((sc, i) => {
-    const p = picks[i];
+    const p = picks[i][0];
     return {
       start: i === 0 ? 0 : +(spans[i][0] - 0.2).toFixed(3),
       end: i === spans.length - 1 ? +total.toFixed(3) : +(spans[i + 1][0] - 0.2).toFixed(3),
@@ -429,9 +462,15 @@ async function main() {
       credit: p ? `${p.source} · ${p.license}` : '',
       text: sc.onscreen || '',
       focus: p && p.focus ? p.focus : {x: 0.5, y: 0.45},
+      shots: picks[i].map((q) => ({
+        image: `reel/${q.file}`,
+        width: q.width,
+        height: q.height,
+        focus: q.focus || {x: 0.5, y: 0.45},
+      })),
     };
   });
-  const sources = [...new Set(picks.filter(Boolean).map((p) => p.source))].sort();
+  const sources = [...new Set(picks.flat().map((p) => p.source))].sort();
   const props = {
     series: story.series,
     issue: story.issue,
@@ -450,13 +489,15 @@ async function main() {
   fs.writeFileSync(path.join(PUBLIC, 'reel.json'), JSON.stringify(props, null, 2));
 
   const lines = [story.title, '', 'IMAGE CREDITS (paste into your Instagram caption or keep for your records)', ''];
-  picks.forEach((p, i) => {
-    if (!p) return;
+  const credited = new Set();
+  picks.forEach((list, i) => list.forEach((p, k) => {
+    if (credited.has(p.id)) return;
+    credited.add(p.id);
     lines.push(
-      `Fig. ${ROMAN[i % ROMAN.length]}. ${p.title}${p.creator ? ', ' + p.creator : ''}${p.date ? ', ' + p.date : ''}. ` +
+      `Fig. ${ROMAN[i % ROMAN.length]}${list.length > 1 ? String.fromCharCode(97 + k) : ''}. ${p.title}${p.creator ? ', ' + p.creator : ''}${p.date ? ', ' + p.date : ''}. ` +
         `${p.source}. License: ${p.license}. ${p.page}`,
     );
-  });
+  }));
   lines.push('', 'VOICEOVER CUE SHEET (when each plate appears; read its lines while it is on screen)', '');
   story.scenes.forEach((sc, i) => {
     lines.push(`${fmt(scenes[i].start)}  Fig. ${ROMAN[i % ROMAN.length]}.  ${sc.text}`);
