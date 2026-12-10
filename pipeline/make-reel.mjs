@@ -462,6 +462,8 @@ async function main() {
   const outFile = path.join(OUT, `${slug}.mp4`);
   const comp = archive ? 'ArchiveReel' : 'VictorianReel';
   const cmd = ['remotion', 'render', 'src/index.ts', comp, `out/${slug}.mp4`, '--props=public/reel.json'];
+  // One browser tab at a time for the archive look: with several, Chrome sometimes drew a tiled frame.
+  if (archive) cmd.push(`--concurrency=${cfg.archive_concurrency || 1}`);
   if (process.env.REMOTION_BROWSER) cmd.push(`--browser-executable=${process.env.REMOTION_BROWSER}`);
   const r = spawnSync('npx', cmd, {cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32'});
   if (r.status !== 0) process.exit(r.status || 1);
