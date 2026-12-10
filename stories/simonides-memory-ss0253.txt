@@ -1,0 +1,40 @@
+STYLE: archive
+BRAND: Sapienne Seditiosa · Intellectual Underground
+TITLE: The Memory Palace
+SUBTITLE: Your next intellectual hobby.
+SERIES: Polymath
+ISSUE: No. 0253
+CTA: Build your first memory palace tonight.
+SEARCH: ancient banquet engraving
+---
+[text: Your next intellectual hobby: *the memory palace.*]
+[search: banquet guests]
+Your next intellectual hobby began with a collapsing banquet hall, 2,500 years ago.
+---
+[text: Called outside. *Then the roof fell.*]
+[search: Castor and Pollux brothers]
+The poet Simonides was called outside mid-feast. Moments later, the roof fell in.
+---
+[text: He remembered *where* everyone sat.]
+[search: women at a banquet]
+No one could recognize the guests. Simonides named every one by remembering where they sat.
+---
+[text: Vivid images. *Familiar places.*]
+[search: Cicero portrait]
+Cicero's lesson: place vivid images in places you know, then walk through them.
+---
+[text: Taught where women *rarely got in.*]
+[search: lecture hall university engraving]
+For centuries it was taught in schools and universities that rarely admitted women.
+---
+[text: Frances Yates *brought it back.*]
+[search: woman reading book engraving]
+Then Frances Yates, who earned her degree by correspondence course, wrote The Art of Memory in 1966 and revived it.
+---
+[text: 30 minutes a day. *Six weeks.*]
+[search: palace interior architecture engraving]
+In a 2017 study, beginners who trained 30 minutes a day for six weeks nearly matched memory champions.
+---
+[text: Five objects. *One walk home.*]
+[search: house interior doorway engraving]
+Try it tonight: place five things along a walk through your home. Tell me what's by your front door.

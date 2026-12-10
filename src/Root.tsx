@@ -1,6 +1,7 @@
 import React from 'react';
 import {Composition, staticFile} from 'remotion';
 import {VictorianReel, ReelProps, FPS, OUTRO_SECONDS} from './VictorianReel';
+import {ArchiveReel, ARCHIVE_FPS, ARCHIVE_OUTRO} from './ArchiveReel';
 import {TransitReel, TransitProps, TRANSIT_FPS, TRANSIT_OUTRO} from './TransitReel';
 
 const placeholder: ReelProps = {
@@ -40,6 +41,29 @@ export const RemotionRoot: React.FC = () => {
         return {
           durationInFrames: Math.ceil((p.durationSeconds + OUTRO_SECONDS) * FPS),
           props: p,
+        };
+      }}
+    />
+    <Composition
+      id="ArchiveReel"
+      component={ArchiveReel as unknown as React.FC<Record<string, unknown>>}
+      width={1080}
+      height={1920}
+      fps={ARCHIVE_FPS}
+      durationInFrames={ARCHIVE_FPS * 4}
+      defaultProps={placeholder as unknown as Record<string, unknown>}
+      calculateMetadata={async ({props}) => {
+        // Props come from public/reel.json, written by pipeline/make-reel.mjs (STYLE: archive).
+        let p = props as unknown as ReelProps;
+        try {
+          const res = await fetch(staticFile('reel.json'));
+          if (res.ok) p = (await res.json()) as ReelProps;
+        } catch {
+          // keep the placeholder
+        }
+        return {
+          durationInFrames: Math.ceil((p.durationSeconds + ARCHIVE_OUTRO) * ARCHIVE_FPS),
+          props: p as unknown as Record<string, unknown>,
         };
       }}
     />

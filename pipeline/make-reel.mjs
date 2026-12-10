@@ -46,8 +46,15 @@ function parseStory(file) {
   for (const b of blocks.slice(1)) {
     const m = b.match(/\[search:\s*(.+?)\]/i);
     const im = b.match(/\[image:\s*(.+?)\]/i);
-    const narration = b.replace(/\[(search|image):.*?\]/gi, '').replace(/\s+/g, ' ').trim();
-    if (narration) meta.scenes.push({text: narration, search: m ? m[1].trim() : '', image: im ? im[1].trim() : ''});
+    const tx = b.match(/\[text:\s*(.+?)\]/i);
+    const narration = b.replace(/\[(search|image|text):.*?\]/gi, '').replace(/\s+/g, ' ').trim();
+    if (narration)
+      meta.scenes.push({
+        text: narration,
+        search: m ? m[1].trim() : '',
+        image: im ? im[1].trim() : '',
+        onscreen: tx ? tx[1].trim() : '',
+      });
   }
   if (!meta.scenes.length) throw new Error('The story file has no scenes. Separate scenes with a line containing only ---');
   return meta;
@@ -213,6 +220,8 @@ const SEARCHERS = {wikimedia: searchWikimedia, met: searchMet, loc: searchLoc};
 const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'of', 'a', 'an', 'in', 'on', 'to']);
 const words = (t) => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w)));
 
+let ARCHIVE_GRADE = false;
+
 async function download(c, dir, name) {
   for (const url of [c.url, c.fallback].filter(Boolean)) {
     try {
@@ -222,22 +231,55 @@ async function download(c, dir, name) {
       const m = await img.metadata();
       if (Math.min(m.width, m.height) < MIN_SIDE * 0.7) continue;
       const file = `${name}.jpg`;
-      const info = await img
+      let pipe = img
         .resize({width: MAX_SIDE, height: MAX_SIDE, fit: 'inside', withoutEnlargement: true})
-        .flatten({background: '#ffffff'})
-        // Bake the sepia "printed plate" tone into the file. Doing it with live CSS filters and
-        // blend modes made Chrome drop or mis-draw single frames during crossfades.
-        .modulate({brightness: 0.97, saturation: 0.55})
-        .tint({r: 150, g: 118, b: 78})
-        .linear(0.92, 14)
-        .jpeg({quality: 90})
-        .toFile(path.join(dir, file));
-      return {...c, file, width: info.width, height: info.height};
+        .flatten({background: '#ffffff'});
+      // The look is baked into the file. Doing it with live CSS filters and
+      // blend modes made Chrome drop or mis-draw single frames during crossfades.
+      if (ARCHIVE_GRADE) {
+        // Archive look: warm black-and-cream with deep blacks, so the red accents pop.
+        pipe = pipe.modulate({saturation: 0.25}).linear(1.22, -26).tint({r: 236, g: 222, b: 196});
+      } else {
+        // Victorian look: sepia "printed plate".
+        pipe = pipe.modulate({brightness: 0.97, saturation: 0.55}).tint({r: 150, g: 118, b: 78}).linear(0.92, 14);
+      }
+      const info = await pipe.jpeg({quality: 90}).toFile(path.join(dir, file));
+      const focus = ARCHIVE_GRADE ? await findFocus(path.join(dir, file)) : null;
+      return {...c, file, width: info.width, height: info.height, focus};
     } catch {
       // try the next URL or candidate
     }
   }
   return null;
+}
+
+// The busiest area of fine detail (a face, a figure, an inscription), as fractions of width and height.
+// The archive look zooms into it and circles it in red ink.
+async function findFocus(file) {
+  try {
+    const N = 64;
+    const {data, info} = await sharp(file).greyscale().resize(N, N, {fit: 'fill'}).raw().toBuffer({resolveWithObject: true});
+    const w = info.width;
+    const at = (x, y) => data[y * w + x];
+    const edge = new Float64Array(N * N);
+    for (let y = 1; y < N - 1; y++)
+      for (let x = 1; x < N - 1; x++)
+        edge[y * N + x] = Math.abs(4 * at(x, y) - at(x - 1, y) - at(x + 1, y) - at(x, y - 1) - at(x, y + 1));
+    const win = 16;
+    let best = {s: -1, x: 0.5, y: 0.5};
+    for (let y = 8; y + win <= N - 8; y += 2)
+      for (let x = 8; x + win <= N - 8; x += 2) {
+        let s = 0;
+        for (let j = 0; j < win; j++) for (let i = 0; i < win; i++) s += edge[(y + j) * N + x + i];
+        // Prefer the middle of the picture slightly; edges of prints are often borders and lettering.
+        const cx = (x + win / 2) / N, cy = (y + win / 2) / N;
+        s *= 1 - 0.6 * Math.hypot(cx - 0.5, cy - 0.45);
+        if (s > best.s) best = {s, x: cx, y: cy};
+      }
+    return {x: +best.x.toFixed(3), y: +best.y.toFixed(3)};
+  } catch {
+    return {x: 0.5, y: 0.45};
+  }
 }
 
 async function findImage(queries, used, dir, name) {
@@ -328,6 +370,8 @@ async function main() {
   }
 
   const story = parseStory(path.resolve(storyFile));
+  const archive = /^archive/i.test(story.style || '');
+  ARCHIVE_GRADE = archive;
   const slug = slugify(story.title);
   const assetDir = path.join(PUBLIC, 'reel');
   fs.rmSync(assetDir, {recursive: true, force: true});
@@ -372,6 +416,8 @@ async function main() {
       figure: `Fig. ${ROMAN[i % ROMAN.length]}.`,
       caption: p ? shortCaption(p) : '',
       credit: p ? `${p.source} · ${p.license}` : '',
+      text: sc.onscreen || '',
+      focus: p && p.focus ? p.focus : {x: 0.5, y: 0.45},
     };
   });
   const sources = [...new Set(picks.filter(Boolean).map((p) => p.source))].sort();
@@ -387,6 +433,7 @@ async function main() {
     sources: sources.length ? sources : ['public archives'],
     brand: story.brand || '',
     tags: story.tags || '',
+    cta: story.cta || '',
   };
   fs.writeFileSync(path.join(PUBLIC, 'reel.json'), JSON.stringify(props, null, 2));
 
@@ -399,7 +446,11 @@ async function main() {
     );
   });
   lines.push('', 'VOICEOVER CUE SHEET (when each plate appears; read its lines while it is on screen)', '');
-  story.scenes.forEach((sc, i) => lines.push(`${fmt(scenes[i].start)}  Fig. ${ROMAN[i % ROMAN.length]}.  ${sc.text}`, ''));
+  story.scenes.forEach((sc, i) => {
+    lines.push(`${fmt(scenes[i].start)}  Fig. ${ROMAN[i % ROMAN.length]}.  ${sc.text}`);
+    if (sc.onscreen) lines.push(`        (on screen: ${sc.onscreen.replace(/\*/g, '')})`);
+    lines.push('');
+  });
   lines.push(`Video length: ${fmt(total + 2.5)} (includes a 2.5-second closing card).`);
   const credits = path.join(OUT, `${slug}-credits-and-cues.txt`);
   fs.writeFileSync(credits, lines.join('\n') + '\n');
@@ -409,7 +460,8 @@ async function main() {
 
   console.log('3/3  Rendering the video with Remotion (this takes a few minutes)');
   const outFile = path.join(OUT, `${slug}.mp4`);
-  const cmd = ['remotion', 'render', 'src/index.ts', 'VictorianReel', `out/${slug}.mp4`, '--props=public/reel.json'];
+  const comp = archive ? 'ArchiveReel' : 'VictorianReel';
+  const cmd = ['remotion', 'render', 'src/index.ts', comp, `out/${slug}.mp4`, '--props=public/reel.json'];
   if (process.env.REMOTION_BROWSER) cmd.push(`--browser-executable=${process.env.REMOTION_BROWSER}`);
   const r = spawnSync('npx', cmd, {cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32'});
   if (r.status !== 0) process.exit(r.status || 1);

@@ -75,6 +75,19 @@ every planet from 1990 to 2029; run `node validation/check-against-horizons.mjs`
 comparison. The background is a public-domain 1708 plate from Andreas Cellarius's
 Harmonia Macrocosmica (Library of Congress, Geography and Map Division).
 
+## Archive look (bolder style)
+
+Add `STYLE: archive` to the top of a story to get the bolder look: full-screen pictures,
+quick zooms into the most detailed part of each picture with a red-ink circle, pictures that
+slide in from the side, and big cream text at the top. Put the on-screen line for a scene
+in `[text: ...]`, and wrap the words to highlight in red in asterisks:
+
+    [text: Called outside. *Then the roof fell.*]
+
+`CTA:` sets the line on the closing card. The bottom of the screen stays clear for your
+CapCut captions. Stories without `STYLE: archive` keep the Victorian journal look.
+Example: `stories/simonides-memory-ss0253.txt`.
+
 ## Choosing a specific image
 
 Put `[image: File:Exact name.jpg]` above a scene to use that Wikimedia Commons file.
