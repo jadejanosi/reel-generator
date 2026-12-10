@@ -25,6 +25,6 @@ export const {fontFamily: FELL} = loadFell('italic', {weights: ['400'], subsets:
 export const {fontFamily: BASKERVILLE} = loadBaskerville('normal', {weights: ['400', '700'], subsets: ['latin']});
 loadBaskerville('italic', {weights: ['400'], subsets: ['latin']});
 // Editorial annotations and numbering
-export const {fontFamily: PLEX_MONO} = loadPlexMono('normal', {weights: ['400', '500'], subsets: ['latin']});
+export const {fontFamily: PLEX_MONO} = loadPlexMono('normal', {weights: ['400', '500'], subsets: ['latin', 'latin-ext']});
 // Video subtitles
 export const {fontFamily: INTER} = loadInter('normal', {weights: ['500', '600'], subsets: ['latin']});

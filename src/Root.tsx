@@ -2,6 +2,8 @@ import React from 'react';
 import {Composition, staticFile} from 'remotion';
 import {VictorianReel, ReelProps, FPS, OUTRO_SECONDS} from './VictorianReel';
 import {ArchiveReel, ARCHIVE_FPS, ARCHIVE_OUTRO} from './ArchiveReel';
+import {ForbiddenVocabulary} from './type/ForbiddenVocabulary';
+import {TypeProps, TYPE_FPS, TYPE_OUTRO} from './type/kit';
 import {TransitReel, TransitProps, TRANSIT_FPS, TRANSIT_OUTRO} from './TransitReel';
 
 const placeholder: ReelProps = {
@@ -16,9 +18,35 @@ const placeholder: ReelProps = {
   sources: [],
 };
 
+// The four Peacock Cabinet typography templates all read public/type.json (pipeline/type-templates.mjs).
+const TYPE_TEMPLATES: [string, React.FC<TypeProps>][] = [['ForbiddenVocabulary', ForbiddenVocabulary]];
+
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+    {TYPE_TEMPLATES.map(([id, C]) => (
+      <Composition
+        key={id}
+        id={id}
+        component={C as unknown as React.FC<Record<string, unknown>>}
+        width={1080}
+        height={1920}
+        fps={TYPE_FPS}
+        durationInFrames={TYPE_FPS * 4}
+        defaultProps={{} as Record<string, unknown>}
+        calculateMetadata={async ({props}) => {
+          let p = props as unknown as TypeProps;
+          if (!p.scenes) {
+            const res = await fetch(staticFile('type.json'));
+            p = (await res.json()) as TypeProps;
+          }
+          return {
+            durationInFrames: Math.ceil((p.durationSeconds + TYPE_OUTRO) * TYPE_FPS),
+            props: p as unknown as Record<string, unknown>,
+          };
+        }}
+      />
+    ))}
     <Composition
       id="VictorianReel"
       component={VictorianReel}

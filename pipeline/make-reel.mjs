@@ -15,6 +15,7 @@ import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import sharp from 'sharp';
 import {isTransitStory, makeTransitReel} from './transit.mjs';
+import {isTypeStory, makeTypeReel} from './type-templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -398,6 +399,11 @@ async function main() {
   // Story files with a PLANET: line use the planetary transit template.
   if (isTransitStory(fs.readFileSync(path.resolve(storyFile), 'utf8'))) {
     return makeTransitReel(storyFile, {root: ROOT, cfg, args});
+  }
+
+  // Story files with a TEMPLATE: line use one of the four Peacock Cabinet typography templates.
+  if (isTypeStory(fs.readFileSync(path.resolve(storyFile), 'utf8'))) {
+    return makeTypeReel(storyFile, {root: ROOT, cfg, args});
   }
 
   const story = parseStory(path.resolve(storyFile));
