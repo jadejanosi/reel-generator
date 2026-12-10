@@ -86,6 +86,10 @@ in `[text: ...]`, and wrap the words to highlight in red in asterisks:
 
 `CTA:` sets the line on the closing card. The bottom of the screen stays clear for your
 CapCut captions. Stories without `STYLE: archive` keep the Victorian journal look.
+
+Add `TALKING HEAD: yes` when you will put a cutout of yourself over the lower half in CapCut.
+The text gets a little smaller, and the zooms, red circles and closing card all stay in the
+upper part of the screen, above you.
 Example: `stories/simonides-memory-ss0253.txt`.
 
 ## Choosing a specific image

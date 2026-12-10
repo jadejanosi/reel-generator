@@ -30,9 +30,10 @@ const CREAM = '#f7eed8';
 const RED = '#d0391c';
 const SLIDE = 9; // frames for the slide between scenes
 const SHOT = 2.1; // target seconds per shot inside a scene
+const AIM_TH = 640; // with TALKING HEAD: yes, details are framed in the upper part of the screen, above you
 
 export type ArchiveScene = Scene & {text?: string; focus?: {x: number; y: number}};
-export type ArchiveProps = Omit<ReelProps, 'scenes'> & {cta?: string; scenes: ArchiveScene[]};
+export type ArchiveProps = Omit<ReelProps, 'scenes'> & {cta?: string; talkingHead?: boolean; scenes: ArchiveScene[]};
 
 type Shot = {kind: 'wide' | 'detail' | 'mid'; from: number; dur: number};
 
@@ -70,7 +71,13 @@ const camera = (scene: ArchiveScene, shot: Shot, f: number, index: number) => {
   return {z: (1.0 + 0.07 * t) * snap, cx: fx + side * 0.03 * (1 - t), cy: 0.5};
 };
 
-const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number}> = ({scene, index, durFrames}) => {
+// aimY: the screen height where the camera puts the detail (higher when you appear in the lower half).
+const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number; aimY: number}> = ({
+  scene,
+  index,
+  durFrames,
+  aimY,
+}) => {
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
   if (!scene.image || !scene.width || !scene.height) {
@@ -86,7 +93,7 @@ const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number}> =
   const iw = scene.width * S;
   const ih = scene.height * S;
   const tx = clamp(W / 2 - cx * scene.width * S, W - iw, 0);
-  const ty = clamp(H / 2 - cy * scene.height * S, H - ih, 0);
+  const ty = clamp(aimY - cy * scene.height * S, H - ih, 0);
   // Red-ink circle around the detail, drawn on like a pen stroke.
   const fx = (scene.focus?.x ?? 0.5) * scene.width * S + tx;
   const fy = (scene.focus?.y ?? 0.45) * scene.height * S + ty;
@@ -151,11 +158,12 @@ const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number}> =
 };
 
 // Each scene slides in from the right over the last frames of the one before it.
-const SceneLayer: React.FC<{scene: ArchiveScene; index: number; durFrames: number; last: boolean}> = ({
+const SceneLayer: React.FC<{scene: ArchiveScene; index: number; durFrames: number; last: boolean; aimY: number}> = ({
   scene,
   index,
   durFrames,
   last,
+  aimY,
 }) => {
   const frame = useCurrentFrame();
   const enter =
@@ -175,7 +183,7 @@ const SceneLayer: React.FC<{scene: ArchiveScene; index: number; durFrames: numbe
       });
   return (
     <AbsoluteFill style={{transform: `translateX(${enter + leave}px)`}}>
-      <Plate scene={scene} index={index} durFrames={durFrames} />
+      <Plate scene={scene} index={index} durFrames={durFrames} aimY={aimY} />
       {index > 0 && enter > 1 ? (
         <div style={{position: 'absolute', left: -14, top: 0, width: 14, height: H, background: RED}} />
       ) : null}
@@ -237,11 +245,13 @@ const groups = (line: Tok[]): Tok[] => {
   return out;
 };
 
-const HookLines: React.FC<{text: string; durFrames: number}> = ({text, durFrames}) => {
+const HookLines: React.FC<{text: string; durFrames: number; compact?: boolean}> = ({text, durFrames, compact}) => {
   const frame = useCurrentFrame();
   const plain = text.replace(/\*/g, '');
-  const size = plain.length > 70 ? 76 : plain.length > 44 ? 88 : 104;
-  const maxChars = size >= 104 ? 15 : size >= 88 ? 18 : 22;
+  const size = compact
+    ? plain.length > 60 ? 62 : plain.length > 40 ? 70 : 80
+    : plain.length > 70 ? 76 : plain.length > 44 ? 88 : 104;
+  const maxChars = Math.round(1560 / size);
   const lines = wrap(tokens(text), maxChars);
   const out = interpolate(frame, [durFrames - 7, durFrames], [1, 0], {
     extrapolateLeft: 'clamp',
@@ -349,11 +359,18 @@ const Grain: React.FC = () => {
   );
 };
 
-const Outro: React.FC<{brand: string; cta: string; sources: string[]}> = ({brand, cta, sources}) => {
+const Outro: React.FC<{brand: string; cta: string; sources: string[]; top?: boolean}> = ({brand, cta, sources, top}) => {
   const frame = useCurrentFrame();
   const p = interpolate(frame, [0, 12], [0, 1], {extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)});
   return (
-    <AbsoluteFill style={{background: BLACK, alignItems: 'center', justifyContent: 'center'}}>
+    <AbsoluteFill
+      style={{
+        background: BLACK,
+        alignItems: 'center',
+        justifyContent: top ? 'flex-start' : 'center',
+        paddingTop: top ? 300 : 0,
+      }}
+    >
       <div style={{fontFamily: ELITE, fontSize: 30, letterSpacing: 4, color: CREAM, opacity: 0.8 * p, textTransform: 'uppercase'}}>
         {brand}
       </div>
@@ -373,7 +390,7 @@ const Outro: React.FC<{brand: string; cta: string; sources: string[]}> = ({brand
       >
         {cta}
       </div>
-      <div style={{position: 'absolute', bottom: 470, fontFamily: ELITE, fontSize: 22, color: CREAM, opacity: 0.55 * p}}>
+      <div style={{position: top ? 'relative' : 'absolute', marginTop: top ? 40 : 0, bottom: top ? undefined : 470, fontFamily: ELITE, fontSize: 22, color: CREAM, opacity: 0.55 * p}}>
         Images: {sources.join(', ')}. Public domain and open access.
       </div>
     </AbsoluteFill>
@@ -390,6 +407,9 @@ export const ArchiveReel: React.FC<ArchiveProps> = (props) => {
   const t = frame / fps;
   const cur = Math.max(0, scenes.findIndex((s) => t >= s.start && t < s.end));
   const label = [props.series, props.issue].filter(Boolean).join(' · ');
+  // TALKING HEAD: yes keeps the lower part of the screen for a cutout of you, added in CapCut.
+  const th = !!props.talkingHead;
+  const aimY = th ? AIM_TH : H / 2;
   return (
     <AbsoluteFill style={{background: BLACK}}>
       {scenes.map((sc, i) => {
@@ -397,7 +417,7 @@ export const ArchiveReel: React.FC<ArchiveProps> = (props) => {
         const to = Math.round(sc.end * fps);
         return (
           <Sequence key={i} from={from} durationInFrames={Math.max(1, to - from)} layout="none">
-            <SceneLayer scene={sc} index={i} durFrames={to - from} last={i === scenes.length - 1} />
+            <SceneLayer scene={sc} index={i} durFrames={to - from} last={i === scenes.length - 1} aimY={aimY} />
           </Sequence>
         );
       })}
@@ -417,7 +437,7 @@ export const ArchiveReel: React.FC<ArchiveProps> = (props) => {
             durationInFrames={Math.max(1, Math.round((sc.end - sc.start) * fps))}
             layout="none"
           >
-            <HookLines text={sc.text} durFrames={Math.round((sc.end - sc.start) * fps)} />
+            <HookLines text={sc.text} durFrames={Math.round((sc.end - sc.start) * fps)} compact={th} />
           </Sequence>
         ) : null,
       )}
@@ -427,6 +447,7 @@ export const ArchiveReel: React.FC<ArchiveProps> = (props) => {
           brand={props.brand || props.series}
           cta={props.cta || 'Follow for the next one.'}
           sources={props.sources}
+          top={th}
         />
       </Sequence>
     </AbsoluteFill>

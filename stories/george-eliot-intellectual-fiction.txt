@@ -1,0 +1,41 @@
+STYLE: archive
+TALKING HEAD: yes
+BRAND: Sapienne Seditiosa · The Articulate Woman
+TITLE: George Eliot
+SUBTITLE: The story behind intellectual fiction.
+SERIES: The Articulate Woman
+ISSUE: George Eliot
+CTA: Which idea would you put in a story?
+SEARCH: Victorian woman writing engraving
+---
+[text: One of the smartest novels in English was signed *"George."*]
+[search: George Eliot portrait]
+One of the smartest novels in English was signed George Eliot. George was a woman.
+---
+[text: Mary Ann Evans: *no formal training in German.*]
+[search: woman reading book]
+Mary Ann Evans had no formal training in German. She still translated David Strauss's three-volume Life of Jesus, published in 1846.
+---
+[text: By 1851, editing *a radical London journal.*]
+[search: London Strand engraving]
+By 1851 she was assistant editor of The Westminster Review, one of the most radical journals in London.
+---
+[text: Her novels went out as *George Eliot.*]
+[search: woman writing letter]
+When she turned to fiction, she signed it George Eliot. Biographers think she wanted her work judged on its merits, not her gender.
+---
+[text: Big ideas, told through *ordinary lives.*]
+[search: Victorian village street engraving]
+Her method: put the big questions of her age, science, faith and reform, inside ordinary people's choices. That is intellectual fiction.
+---
+[text: Woolf: "written for *grown-up people."*]
+[search: library books interior engraving]
+Virginia Woolf called Middlemarch one of the few English novels written for grown-up people.
+---
+[text: Explain an idea through *one person's choice.*]
+[search: young woman reading]
+Try it next time you explain something: tell the idea through one person facing a decision.
+---
+[text: Which idea would you *put in a story?*]
+[search: woman writing desk]
+Which idea would you put in a story? Tell me below.

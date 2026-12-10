@@ -238,7 +238,7 @@ async function download(c, dir, name) {
       // blend modes made Chrome drop or mis-draw single frames during crossfades.
       if (ARCHIVE_GRADE) {
         // Archive look: warm black-and-cream with deep blacks, so the red accents pop.
-        pipe = pipe.modulate({saturation: 0.25}).linear(1.22, -26).tint({r: 236, g: 222, b: 196});
+        pipe = pipe.normalise({lower: 2, upper: 98}).modulate({saturation: 0.25}).linear(1.22, -26).tint({r: 236, g: 222, b: 196});
       } else {
         // Victorian look: sepia "printed plate".
         pipe = pipe.modulate({brightness: 0.97, saturation: 0.55}).tint({r: 150, g: 118, b: 78}).linear(0.92, 14);
@@ -434,6 +434,7 @@ async function main() {
     brand: story.brand || '',
     tags: story.tags || '',
     cta: story.cta || '',
+    talkingHead: /^(yes|y|true|on)$/i.test(story['talking head'] || ''),
   };
   fs.writeFileSync(path.join(PUBLIC, 'reel.json'), JSON.stringify(props, null, 2));
 
