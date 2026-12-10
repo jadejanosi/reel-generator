@@ -240,7 +240,8 @@ async function download(c, dir, name) {
       // blend modes made Chrome drop or mis-draw single frames during crossfades.
       if (ARCHIVE_GRADE) {
         // Archive look: warm black-and-cream with deep blacks, so the red accents pop.
-        pipe = pipe.normalise({lower: 2, upper: 98}).modulate({saturation: 0.25}).linear(1.22, -26).tint({r: 236, g: 222, b: 196});
+        // Tinted toward Vellum (#F0E8D8), the brand's paper colour.
+        pipe = pipe.normalise({lower: 2, upper: 98}).modulate({saturation: 0.25}).linear(1.22, -26).tint({r: 240, g: 232, b: 216});
       } else {
         // Victorian look: sepia "printed plate".
         pipe = pipe.modulate({brightness: 0.97, saturation: 0.55}).tint({r: 150, g: 118, b: 78}).linear(0.92, 14);

@@ -9,25 +9,18 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import {loadFont as loadGaramond} from '@remotion/google-fonts/EBGaramond';
-import {loadFont as loadElite} from '@remotion/google-fonts/SpecialElite';
 import type {ReelProps, Scene} from './VictorianReel';
+import {PEACOCK, VELLUM, MIDNIGHT_INK, ANTIQUE_BRASS, ink, FELL_SC, FELL, PLEX_MONO} from './brand';
 
-// "Archive" look: full-screen plates, fast detail cuts, red-ink circles, big cream hook lines.
-// No live CSS filters, masks or SVG noise: those made Chrome drop or tile frames.
-
-const {fontFamily: GARAMOND} = loadGaramond('normal', {weights: ['600', '700', '800'], subsets: ['latin']});
-loadGaramond('italic', {weights: ['600', '700'], subsets: ['latin']});
-const {fontFamily: ELITE} = loadElite('normal', {weights: ['400'], subsets: ['latin']});
-
+// Peacock Cabinet colours only (see brand.ts).
 export const ARCHIVE_FPS = 30;
 export const ARCHIVE_OUTRO = 2.5;
 
 const W = 1080;
 const H = 1920;
-const BLACK = '#0d0b09';
-const CREAM = '#f7eed8';
-const RED = '#d0391c';
+const BLACK = MIDNIGHT_INK;
+const CREAM = VELLUM;
+const ACCENT = PEACOCK;
 const SLIDE = 9; // frames for the slide between scenes
 const SHOT = 2.1; // target seconds per shot inside a scene
 const AIM_TH = 640; // with TALKING HEAD: yes, details are framed in the upper part of the screen, above you
@@ -124,7 +117,7 @@ const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number; ai
             rx={rx}
             ry={ry}
             fill="none"
-            stroke={RED}
+            stroke={ACCENT}
             strokeWidth={9}
             strokeLinecap="round"
             pathLength={1}
@@ -138,7 +131,7 @@ const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number; ai
             rx={rx + 10}
             ry={ry - 6}
             fill="none"
-            stroke={RED}
+            stroke={ACCENT}
             strokeWidth={4}
             strokeLinecap="round"
             opacity={0.6}
@@ -182,7 +175,7 @@ const SceneLayer: React.FC<{scene: ArchiveScene; index: number; durFrames: numbe
     <AbsoluteFill style={{transform: `translateX(${enter + leave}px)`}}>
       <Plate scene={scene} index={index} durFrames={durFrames} aimY={aimY} />
       {index > 0 && enter > 1 ? (
-        <div style={{position: 'absolute', left: -14, top: 0, width: 14, height: H, background: RED}} />
+        <div style={{position: 'absolute', left: -14, top: 0, width: 14, height: H, background: ANTIQUE_BRASS}} />
       ) : null}
     </AbsoluteFill>
   );
@@ -272,14 +265,14 @@ const HookLines: React.FC<{text: string; durFrames: number; compact?: boolean}> 
           <div
             key={li}
             style={{
-              fontFamily: GARAMOND,
-              fontWeight: 700,
+              fontFamily: FELL_SC,
+              fontWeight: 400,
               fontSize: size,
               lineHeight: 1.08,
               color: CREAM,
               opacity: p,
               transform: `translateY(${(1 - p) * 46}px)`,
-              textShadow: '0 4px 24px rgba(0,0,0,0.55)',
+              textShadow: `0 4px 24px ${ink(0.6)}`,
               whiteSpace: 'nowrap',
             }}
           >
@@ -295,12 +288,12 @@ const HookLines: React.FC<{text: string; durFrames: number; compact?: boolean}> 
                         right: 0,
                         top: '12%',
                         bottom: '4%',
-                        background: RED,
+                        background: ACCENT,
                         transformOrigin: '0 50%',
                         transform: `scaleX(${swipe})`,
                       }}
                     />
-                    <span style={{position: 'relative', fontStyle: 'italic'}}>{g.text}</span>
+                    <span style={{position: 'relative', fontFamily: FELL, fontStyle: 'italic'}}>{g.text}</span>
                   </span>
                 ) : (
                   g.text
@@ -325,7 +318,7 @@ const Label: React.FC<{left: string; index: number; count: number}> = ({left, in
       right: 72,
       display: 'flex',
       justifyContent: 'space-between',
-      fontFamily: ELITE,
+      fontFamily: PLEX_MONO,
       fontSize: 30,
       letterSpacing: 2,
       color: CREAM,
@@ -335,7 +328,7 @@ const Label: React.FC<{left: string; index: number; count: number}> = ({left, in
   >
     <span>{left}</span>
     <span>
-      <span style={{color: RED}}>{String(index + 1).padStart(2, '0')}</span> / {String(count).padStart(2, '0')}
+      <span style={{color: ANTIQUE_BRASS}}>{String(index + 1).padStart(2, '0')}</span> / {String(count).padStart(2, '0')}
     </span>
   </div>
 );
@@ -350,7 +343,7 @@ const Grain: React.FC = () => {
         style={{width: '100%', height: '100%', opacity: 0.22, mixBlendMode: 'multiply'}}
       />
       <AbsoluteFill
-        style={{background: 'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,0.5) 100%)'}}
+        style={{background: `radial-gradient(ellipse at 50% 50%, ${ink(0)} 58%, ${ink(0.55)} 100%)`}}
       />
     </AbsoluteFill>
   );
@@ -368,14 +361,14 @@ const Outro: React.FC<{brand: string; cta: string; sources: string[]; top?: bool
         paddingTop: top ? 300 : 0,
       }}
     >
-      <div style={{fontFamily: ELITE, fontSize: 30, letterSpacing: 4, color: CREAM, opacity: 0.8 * p, textTransform: 'uppercase'}}>
+      <div style={{fontFamily: PLEX_MONO, fontSize: 30, letterSpacing: 4, color: CREAM, opacity: 0.8 * p, textTransform: 'uppercase'}}>
         {brand}
       </div>
-      <div style={{width: 520 * p, height: 6, background: RED, margin: '36px 0'}} />
+      <div style={{width: 520 * p, height: 3, background: ANTIQUE_BRASS, margin: '36px 0'}} />
       <div
         style={{
-          fontFamily: GARAMOND,
-          fontWeight: 700,
+          fontFamily: FELL_SC,
+          fontWeight: 400,
           fontSize: 84,
           lineHeight: 1.1,
           color: CREAM,
@@ -387,7 +380,7 @@ const Outro: React.FC<{brand: string; cta: string; sources: string[]; top?: bool
       >
         {cta}
       </div>
-      <div style={{position: top ? 'relative' : 'absolute', marginTop: top ? 40 : 0, bottom: top ? undefined : 470, fontFamily: ELITE, fontSize: 22, color: CREAM, opacity: 0.55 * p}}>
+      <div style={{position: top ? 'relative' : 'absolute', marginTop: top ? 40 : 0, bottom: top ? undefined : 470, fontFamily: PLEX_MONO, fontSize: 22, color: CREAM, opacity: 0.55 * p}}>
         Images: {sources.join(', ')}. Public domain and open access.
       </div>
     </AbsoluteFill>
@@ -423,8 +416,8 @@ export const ArchiveReel: React.FC<ArchiveProps> = (props) => {
         style={{
           background:
             th
-            ? 'linear-gradient(180deg, rgba(10,8,6,0.75) 0%, rgba(10,8,6,0.35) 14%, rgba(10,8,6,0) 22%)'
-            : 'linear-gradient(180deg, rgba(10,8,6,0.88) 0%, rgba(10,8,6,0.72) 22%, rgba(10,8,6,0.38) 38%, rgba(10,8,6,0) 52%, rgba(10,8,6,0) 66%, rgba(10,8,6,0.45) 100%)',
+            ? `linear-gradient(180deg, ${ink(0.75)} 0%, ${ink(0.35)} 14%, ${ink(0)} 22%)`
+            : `linear-gradient(180deg, ${ink(0.88)} 0%, ${ink(0.72)} 22%, ${ink(0.38)} 38%, ${ink(0)} 52%, ${ink(0)} 66%, ${ink(0.45)} 100%)`,
         }}
       />
       <Label left={label} index={cur} count={scenes.length} />
