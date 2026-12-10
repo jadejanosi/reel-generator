@@ -425,12 +425,15 @@ export const ArchiveReel: React.FC<ArchiveProps> = (props) => {
       <AbsoluteFill
         style={{
           background:
-            'linear-gradient(180deg, rgba(10,8,6,0.88) 0%, rgba(10,8,6,0.72) 22%, rgba(10,8,6,0.38) 38%, rgba(10,8,6,0) 52%, rgba(10,8,6,0) 66%, rgba(10,8,6,0.45) 100%)',
+            th
+            ? 'linear-gradient(180deg, rgba(10,8,6,0.75) 0%, rgba(10,8,6,0.35) 14%, rgba(10,8,6,0) 22%)'
+            : 'linear-gradient(180deg, rgba(10,8,6,0.88) 0%, rgba(10,8,6,0.72) 22%, rgba(10,8,6,0.38) 38%, rgba(10,8,6,0) 52%, rgba(10,8,6,0) 66%, rgba(10,8,6,0.45) 100%)',
         }}
       />
       <Label left={label} index={cur} count={scenes.length} />
+      {/* With a talking head your own captions carry the words, so only the series line is shown. */}
       {scenes.map((sc, i) =>
-        sc.text ? (
+        sc.text && !th ? (
           <Sequence
             key={`t${i}`}
             from={Math.round(sc.start * fps)}
@@ -445,7 +448,7 @@ export const ArchiveReel: React.FC<ArchiveProps> = (props) => {
       <Sequence from={total} layout="none">
         <Outro
           brand={props.brand || props.series}
-          cta={props.cta || 'Follow for the next one.'}
+          cta={th ? '' : props.cta || 'Follow for the next one.'}
           sources={props.sources}
           top={th}
         />

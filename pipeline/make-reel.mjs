@@ -300,10 +300,13 @@ async function findImage(queries, used, dir, name) {
       .filter((c) => !used.has(c.id) && !(c.width && c.height && Math.min(c.width, c.height) < MIN_SIDE))
       .map((c) => ({c, score: [...words(c.title)].filter((w) => qw.has(w)).length}))
       .sort((a, b) => b.score - a.score);
+    // The archive look wants on-topic pictures: at least two words of the search must be in the title.
+    const need = ARCHIVE_GRADE ? Math.min(2, qw.size) : 1;
     for (const {c, score} of scored) {
-      if (score === 0) {
-        // Unrelated-looking results are only a last resort, and only from the story's general SEARCH line.
-        if (isLast) leftovers.push(c);
+      if (score < need) {
+        // Unrelated-looking results are only a last resort, and only for the Victorian look.
+        // The archive look reuses an earlier picture instead (see main), so nothing off-topic appears.
+        if (isLast && !ARCHIVE_GRADE) leftovers.push(c);
         continue;
       }
       const got = await download(c, dir, name);
@@ -395,6 +398,12 @@ async function main() {
     }
     const queries = [sc.search, story.search].filter(Boolean);
     if (!pick) pick = await findImage(queries, used, assetDir, name);
+    if (!pick && archive && picks.find(Boolean)) {
+      pick = picks.find(Boolean);
+      console.log(`  scene ${i + 1}: nothing on-topic found, reusing the first picture (try a different [search: ...])`);
+      picks.push(pick);
+      continue;
+    }
     if (pick) {
       used.add(pick.id);
       console.log(`  scene ${i + 1}: ${pick.title.slice(0, 70)}  [${pick.source}, ${pick.license}]`);
