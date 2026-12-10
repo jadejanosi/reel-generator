@@ -218,7 +218,9 @@ async function searchLoc(query) {
 
 const SEARCHERS = {wikimedia: searchWikimedia, met: searchMet, loc: searchLoc};
 const STOP = new Set(['the', 'and', 'for', 'with', 'from', 'of', 'a', 'an', 'in', 'on', 'to']);
-const words = (t) => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w)));
+// Accents are dropped so "Inés" matches "Ines".
+const words = (t) =>
+  new Set((t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().match(/[a-z]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w)));
 
 let ARCHIVE_GRADE = false;
 
