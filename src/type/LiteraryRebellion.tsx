@@ -86,21 +86,25 @@ export const LiteraryRebellion: React.FC<TypeProps> = (props) => {
     tags(s, 'circle').forEach((p) => marks.push({kind: 'circle', phrase: p, scene: i, note}));
   });
 
-  // The page drifts slowly, like a sheet under a lamp.
-  const rot = -1.2 + 0.8 * Math.sin(f / 160);
-  const zoom = 1 + 0.035 * ramp(f, 0, total, Easing.inOut(Easing.sin));
+  // The page drifts slowly, like a sheet under a lamp. Translation only:
+  // an animated rotate/scale over the paper images made Chrome tile frames.
+  const driftX = 6 * Math.sin(f / 160);
+  const driftY = -24 * ramp(f, 0, total, Easing.inOut(Easing.sin));
   const appear = ramp(f, 0, 20);
   const textBottom = PAGE.y + lay.lines * LH;
 
   return (
     <AbsoluteFill style={{background: MIDNIGHT_INK}}>
-      <AbsoluteFill style={{transform: `rotate(${rot}deg) scale(${zoom})`}}>
+      <AbsoluteFill style={{transform: `translate(${driftX}px, ${driftY}px)`}}>
         {/* A second sheet underneath, for layered depth. */}
-        <div style={{position: 'absolute', left: 40, top: 150, width: W - 60, height: H - 260, transform: 'rotate(3deg)', boxShadow: `0 30px 80px ${ink(0.7)}`, overflow: 'hidden'}}>
+        {/* Hard, offset shadows instead of CSS box-shadow: blurred shadows made Chrome tile some frames. */}
+        <div style={{position: 'absolute', left: 58, top: 176, width: W - 60, height: H - 260, transform: 'rotate(3deg)', background: ink(0.55)}} />
+        <div style={{position: 'absolute', left: 40, top: 150, width: W - 60, height: H - 260, transform: 'rotate(3deg)', overflow: 'hidden'}}>
           <Img src={staticFile('brand/vellum-paper.jpg')} style={{width: W, height: H}} />
           <AbsoluteFill style={{background: ink(0.18)}} />
         </div>
-        <div style={{position: 'absolute', left: 30, top: 130, width: W - 60, height: H - 240, boxShadow: `0 24px 60px ${ink(0.6)}`, overflow: 'hidden', opacity: appear}}>
+        <div style={{position: 'absolute', left: 44, top: 150, width: W - 60, height: H - 240, background: ink(0.45), opacity: appear}} />
+        <div style={{position: 'absolute', left: 30, top: 130, width: W - 60, height: H - 240, overflow: 'hidden', opacity: appear}}>
           <Img src={staticFile('brand/vellum-paper.jpg')} style={{width: W, height: H}} />
         </div>
         {/* Brass ornaments: running head between double rules. */}
