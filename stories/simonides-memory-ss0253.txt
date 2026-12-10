@@ -11,30 +11,30 @@ SEARCH: ancient banquet engraving
 [search: banquet guests]
 Your next intellectual hobby began with a collapsing banquet hall, 2,500 years ago.
 ---
-[text: Called outside. *Then the roof fell.*]
+[text: A poet steps out of a banquet. *The roof collapses behind him.*]
 [search: Castor and Pollux brothers]
 The poet Simonides was called outside mid-feast. Moments later, the roof fell in.
 ---
-[text: He remembered *where* everyone sat.]
+[text: He names every guest by *where they sat.*]
 [search: women at a banquet]
 No one could recognize the guests. Simonides named every one by remembering where they sat.
 ---
-[text: Vivid images. *Familiar places.*]
+[text: The trick: put vivid images in *places you know.*]
 [search: Cicero portrait]
 Cicero's lesson: place vivid images in places you know, then walk through them.
 ---
-[text: Taught where women *rarely got in.*]
+[text: For centuries it was taught in schools that *rarely let women in.*]
 [search: lecture hall university engraving]
 For centuries it was taught in schools and universities that rarely admitted women.
 ---
-[text: Frances Yates *brought it back.*]
+[text: Then Frances Yates, degree by mail, *revived it in 1966.*]
 [search: woman reading book engraving]
 Then Frances Yates, who earned her degree by correspondence course, wrote The Art of Memory in 1966 and revived it.
 ---
-[text: 30 minutes a day. *Six weeks.*]
+[text: 30 minutes a day for six weeks *nearly matches memory champions.*]
 [search: palace interior architecture engraving]
 In a 2017 study, beginners who trained 30 minutes a day for six weeks nearly matched memory champions.
 ---
-[text: Five objects. *One walk home.*]
+[text: Tonight: hide five things along *a walk through your home.*]
 [search: house interior doorway engraving]
 Try it tonight: place five things along a walk through your home. Tell me what's by your front door.
