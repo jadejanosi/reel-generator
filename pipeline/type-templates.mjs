@@ -68,7 +68,7 @@ export function makeTypeReel(storyFile, {root, cfg, args}) {
     t += d;
     return out;
   });
-  const title = header.title || header.word || header.concept || 'Untitled';
+  const title = header.title || header.word || header.concept || header.by || header.author || 'Untitled';
   const props = {
     template: comp,
     brand: header.brand || 'Sapienne Seditiosa',

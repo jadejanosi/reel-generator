@@ -3,6 +3,9 @@ import {Composition, staticFile} from 'remotion';
 import {VictorianReel, ReelProps, FPS, OUTRO_SECONDS} from './VictorianReel';
 import {ArchiveReel, ARCHIVE_FPS, ARCHIVE_OUTRO} from './ArchiveReel';
 import {ForbiddenVocabulary} from './type/ForbiddenVocabulary';
+import {AnatomyOfAThought} from './type/AnatomyOfAThought';
+import {LiteraryRebellion} from './type/LiteraryRebellion';
+import {ArchitectureOfLanguage} from './type/ArchitectureOfLanguage';
 import {TypeProps, TYPE_FPS, TYPE_OUTRO} from './type/kit';
 import {TransitReel, TransitProps, TRANSIT_FPS, TRANSIT_OUTRO} from './TransitReel';
 
@@ -19,7 +22,12 @@ const placeholder: ReelProps = {
 };
 
 // The four Peacock Cabinet typography templates all read public/type.json (pipeline/type-templates.mjs).
-const TYPE_TEMPLATES: [string, React.FC<TypeProps>][] = [['ForbiddenVocabulary', ForbiddenVocabulary]];
+const TYPE_TEMPLATES: [string, React.FC<TypeProps>][] = [
+  ['ForbiddenVocabulary', ForbiddenVocabulary],
+  ['AnatomyOfAThought', AnatomyOfAThought],
+  ['LiteraryRebellion', LiteraryRebellion],
+  ['ArchitectureOfLanguage', ArchitectureOfLanguage],
+];
 
 export const RemotionRoot: React.FC = () => {
   return (

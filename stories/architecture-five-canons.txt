@@ -1,0 +1,32 @@
+TEMPLATE: Architecture of Language
+BRAND: Sapienne Seditiosa · The Articulate Woman
+SERIES: Architecture of Language
+ISSUE: No. 001
+CONCEPT: The Five Canons of Rhetoric
+SOURCE: Cicero, De Inventione 1.7.9; see the University at Buffalo history page on Cicero, https://www.acsu.buffalo.edu/~duchan/new_history/ancient_history/cicero_on_practical_rhetoric.html
+CTA: Practice one canon this week.
+---
+[detail: Five parts of persuasion, named by Cicero in De Inventione.]
+Roman teachers split persuasion into five parts. Cicero named them in his early book, De Inventione.
+---
+[node: Inventio | invention]
+[detail: Finding your arguments.]
+First, invention: finding your arguments.
+---
+[node: Dispositio | arrangement]
+[detail: Putting them in order.]
+Arrangement: putting them in order.
+---
+[node: Elocutio | style]
+[detail: Choosing the words.]
+Style: choosing the words.
+---
+[node: Memoria | memory]
+[detail: Holding it all in mind.]
+Memory: holding it all in mind. Remember Simonides? This is where his palace lives.
+---
+[node: Pronuntiatio | delivery]
+[detail: Voice, pace and gesture.]
+Delivery: voice, pace and gesture.
+---
+Most of us only ever practice style. Pick one of the other four this week.

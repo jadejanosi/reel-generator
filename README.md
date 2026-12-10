@@ -92,6 +92,21 @@ The text gets a little smaller, and the zooms, red circles and closing card all 
 upper part of the screen, above you.
 Example: `stories/simonides-memory-ss0253.txt`.
 
+## Peacock Cabinet typography templates
+
+Four templates in the Sapienne Seditiosa Peacock Cabinet identity (colours and fonts live in
+`src/brand.ts`). Start a story with a `TEMPLATE:` line; each scene's voiceover line sets its length.
+
+| Template | Header lines | Scene tags | Example |
+|---|---|---|---|
+| Forbidden Vocabulary | WORD, PRONUNCIATION, PART OF SPEECH, ORIGIN, FIRST USE, DEFINITION (split senses with \|), EXAMPLE | `[show: word]`, `[show: pronunciation]`, `[show: origin]`, `[show: definition]`, `[show: example]` | stories/forbidden-vocabulary-sesquipedalian.txt |
+| Anatomy of a Thought | THOUGHT, BY, WORK | `[focus: words from the thought]`, `[note: annotation]` | stories/anatomy-wollstonecraft.txt |
+| Literary Rebellion | PASSAGE, AUTHOR, WORK, YEAR | `[underline: words]`, `[circle: words]`, `[note: margin note]` | stories/literary-rebellion-woolf.txt |
+| Architecture of Language | CONCEPT | `[node: Name \| gloss]`, `[detail: one line]` | stories/architecture-five-canons.txt |
+
+All four also take BRAND, SERIES, ISSUE, CTA (closing card) and SOURCE (copied to the cue sheet).
+Words in `[focus: ...]`, `[underline: ...]` and `[circle: ...]` must match the text exactly.
+
 ## Choosing a specific image
 
 Put `[image: File:Exact name.jpg]` above a scene to use that Wikimedia Commons file.
