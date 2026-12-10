@@ -32,7 +32,7 @@ const SLIDE = 9; // frames for the slide between scenes
 const SHOT = 2.1; // target seconds per shot inside a scene
 const AIM_TH = 640; // with TALKING HEAD: yes, details are framed in the upper part of the screen, above you
 
-export type ArchiveScene = Scene & {text?: string; focus?: {x: number; y: number}};
+export type ArchiveScene = Scene & {text?: string; focus?: {x: number; y: number}; circle?: boolean};
 export type ArchiveProps = Omit<ReelProps, 'scenes'> & {cta?: string; talkingHead?: boolean; scenes: ArchiveScene[]};
 
 type Shot = {kind: 'wide' | 'detail' | 'mid'; from: number; dur: number};
@@ -119,7 +119,8 @@ const Plate: React.FC<{scene: ArchiveScene; index: number; durFrames: number; ai
           transform: `translate(${tx}px, ${ty}px) scale(${z})`,
         }}
       />
-      {shot.kind === 'detail' ? (
+      {/* Off unless a scene asks for it: the automatic spot is the busiest detail, not always what matters. */}
+      {shot.kind === 'detail' && scene.circle ? (
         <svg width={W} height={H} style={{position: 'absolute', left: 0, top: 0}}>
           <ellipse
             cx={fx}
