@@ -1,5 +1,5 @@
 import React from 'react';
-import {Composition, staticFile} from 'remotion';
+import {Composition, Folder, staticFile} from 'remotion';
 import {VictorianReel, ReelProps, FPS, OUTRO_SECONDS} from './VictorianReel';
 import {ArchiveReel, ARCHIVE_FPS, ARCHIVE_OUTRO} from './ArchiveReel';
 import {ForbiddenVocabulary} from './type/ForbiddenVocabulary';
@@ -7,6 +7,9 @@ import {AnatomyOfAThought} from './type/AnatomyOfAThought';
 import {LiteraryRebellion} from './type/LiteraryRebellion';
 import {ArchitectureOfLanguage} from './type/ArchitectureOfLanguage';
 import {TypeProps, TYPE_FPS, TYPE_OUTRO} from './type/kit';
+import {HerbariumTalkingHead, HERBARIUM_FPS} from './herbarium/HerbariumTalkingHead';
+import {withDefaults, DEFAULTS, merge} from './herbarium/types';
+import {PRESETS} from './herbarium/presets';
 import {TransitReel, TransitProps, TRANSIT_FPS, TRANSIT_OUTRO} from './TransitReel';
 
 const placeholder: ReelProps = {
@@ -55,6 +58,36 @@ export const RemotionRoot: React.FC = () => {
         }}
       />
     ))}
+    {/* Jade in Retrograde · Herbarium Plate talking-head backgrounds (astrology page).
+        Rendered by the Background Studio (studio/server.mjs) with --props; the presets below are for browsing in Remotion Studio. */}
+    <Composition
+      id="HerbariumTalkingHead"
+      component={HerbariumTalkingHead}
+      width={1080}
+      height={1920}
+      fps={HERBARIUM_FPS}
+      durationInFrames={HERBARIUM_FPS * 30}
+      defaultProps={DEFAULTS as unknown as Record<string, unknown>}
+      calculateMetadata={async ({props}) => {
+        const p = withDefaults(props);
+        return {durationInFrames: Math.max(1, Math.round(p.durationSeconds * HERBARIUM_FPS))};
+      }}
+    />
+    <Folder name="Herbarium-presets">
+      {PRESETS.map((pr) => (
+        <Composition
+          key={pr.id}
+          id={`Herbarium-${pr.id}`}
+          component={HerbariumTalkingHead}
+          width={1080}
+          height={1920}
+          fps={HERBARIUM_FPS}
+          durationInFrames={HERBARIUM_FPS * 30}
+          defaultProps={merge(DEFAULTS, pr.props) as unknown as Record<string, unknown>}
+          calculateMetadata={async ({props}) => ({durationInFrames: Math.round(withDefaults(props).durationSeconds * HERBARIUM_FPS)})}
+        />
+      ))}
+    </Folder>
     <Composition
       id="VictorianReel"
       component={VictorianReel}

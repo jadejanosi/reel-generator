@@ -128,3 +128,37 @@ skipped. Archives occasionally mislabel rights, so glance at the credits before 
 Remotion 4 (free for individuals and companies of up to 3 people, remotion.dev/license),
 sharp (Apache 2.0), astronomy-engine (MIT). The optional AI-voice version (`pipeline/make_reel.py`, Mac/Linux,
 needs Python) uses Kokoro-82M and faster-whisper.
+
+## Jade in Retrograde: talking-head backgrounds (Background Studio)
+
+Six animated backgrounds for the astrology page, in the **Herbarium Plate** design system
+(Parchment, Linen, Ink, Sage, Dried Rose, Ochre; IM Fell English, IM Fell English SC, IBM Plex Mono, Instrument Sans).
+They are separate from the Sapienne Seditiosa templates and do not change them.
+
+| Background | Use it for |
+| --- | --- |
+| 01 The Celestial Atlas | daily and weekly astrology, planetary transits (real zodiac constellations) |
+| 02 The Planetary Herbarium | rituals, botanical astrology (always labeled "traditional correspondence, not medical advice") |
+| 03 The Astrological Observatory | aspects, retrogrades, ingresses (degrees computed by the ephemeris engine) |
+| 04 The Lunar Archive | New and Full Moons, eclipses (phase computed for the date, or chosen) |
+| 05 The Seditious Grimoire | Venus, Pluto, money, love, ritual; light and dark versions |
+| 06 The Astrological Dispatch | collective and historical astrology, announcements, optional two-date timeline |
+
+**Windows:** double-click `open-background-studio.bat`. It checks for updates, then opens the studio in your browser
+(http://localhost:3210). Pick a background, choose where you stand (center, left, right, or lower with an illustration
+above), upload your clip, type your words, and press a render button. Files land in the `out` folder.
+
+- Footage: ordinary video (shown as-is or framed as a specimen plate), green screen (keyed in the app), or video that is
+  already transparent (WebM with alpha or ProRes 4444). No paid background removal. For ordinary footage without a green
+  screen, render **Background only** and use CapCut's free Remove Background on top of it.
+- Exports: finished MP4 (your audio kept, no music added), background-only MP4, still PNG, transparent overlay MOV
+  (ProRes 4444: text and border only), thumbnail JPG. 1080×1920, 30 fps, H.264 + AAC.
+- Animation: Static, Subtle (default) or Editorial. Lengths 15/30/45/60/90 s, custom, or matched to your clip.
+- Text appears only in the boxes you fill. `*word*` sets a word in Dried Rose italics. Subtitles load from an .srt file.
+- Presets: 16 built in; **Save** keeps yours in `stories/presets/` (updates never overwrite that folder).
+- Guides: the preview can show Instagram interface zones and the face zone. Renders never include them.
+- Facts: degrees, phases and aspects are computed by `pipeline/ephemeris.mjs` for the date you enter. Without a date,
+  markers are decorative and the plate says "schematic".
+
+Code: `src/herbarium/` (theme, glyphs, drawings, layouts, templates, presets), `studio/` (server and app).
+After editing `studio/src/app.tsx`, run `npm run build-studio`. Asset sources and licenses: `src/herbarium/assets/SOURCES.md`.

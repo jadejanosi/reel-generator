@@ -23,9 +23,9 @@ try {
   Get-ChildItem -Path $src.FullName -Recurse -File | ForEach-Object {
     $rel = $_.FullName.Substring($src.FullName.Length + 1)
     $dest = Join-Path $root $rel
-    # Never overwrite your stories or settings, and never the launcher that is running right now.
+    # Never overwrite your stories, presets (stories\presets) or settings, and never a launcher that may be running right now.
     if ($rel -like 'node_modules*' -or $rel -like 'out\*') { return }
-    $keepYours = (($rel -like 'stories\*' -or $rel -eq 'config.json') -and (Test-Path $dest)) -or $rel -eq 'make-reel-windows.bat'
+    $keepYours = (($rel -like 'stories\*' -or $rel -eq 'config.json') -and (Test-Path $dest)) -or $rel -eq 'make-reel-windows.bat' -or $rel -eq 'open-background-studio.bat'
     if (-not $keepYours) {
       New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force | Out-Null
       Copy-Item -Path $_.FullName -Destination $dest -Force
