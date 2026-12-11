@@ -2,6 +2,7 @@
 // Drawn by hand here (not taken from a font) so they match the engraved line work, can "draw themselves",
 // and never fall back to a system emoji font. No external source, no license needed.
 import React from 'react';
+import {TOPIC} from './style';
 
 const c = (cx: number, cy: number, r: number) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0`;
 
@@ -86,8 +87,9 @@ export const Glyph: React.FC<GlyphProps> = ({name, x, y, size, color, weight = 2
   const paths = GLYPHS[name] || GLYPHS.star;
   const s = size / 100;
   if (progress <= 0) return null;
+  const fade = TOPIC.neutral ? TOPIC.fade[name] ?? 1 : 1;
   return (
-    <g transform={`translate(${x - size / 2} ${y - size / 2}) scale(${s})`} opacity={opacity}>
+    <g transform={`translate(${x - size / 2} ${y - size / 2}) scale(${s})`} opacity={opacity * fade}>
       {paths.map((d, i) => (
         <path
           key={i}

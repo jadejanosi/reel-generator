@@ -21,5 +21,6 @@ export const PRESETS: Preset[] = [
   {id: 'historical-comparison', name: 'Historical Transit Comparison', props: {template: 'dispatch', planet: 'pluto', sign: 'aquarius', dispatch: {comparison: true, illustration: 'celestial'}}},
   {id: 'weekly-forecast', name: 'Weekly Astrology Forecast', props: {template: 'celestial-atlas', placement: 'lower', planet: 'sun', sign: 'sagittarius'}},
   {id: 'money-days', name: 'Money Days', props: {template: 'grimoire', planet: 'jupiter', sign: 'taurus', motif: 'seal'}},
+  {id: 'capcut-loop', name: 'CapCut background loop (no topic, 3 min)', props: {neutral: true, intro: false, durationSeconds: 180, palette: 'rich'}},
   {id: 'relationship', name: 'Relationship Astrology', props: {template: 'grimoire', planet: 'venus', sign: 'libra', motif: 'vesica'}},
 ];

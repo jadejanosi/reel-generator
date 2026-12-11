@@ -33,6 +33,9 @@ export type BgProps = {
   dark: boolean; // Seditious Grimoire dark version
   exportMode: ExportMode; // full video, background only, or transparent text/ornament overlay
   showGuides: boolean; // safe-zone and face-zone guides, preview only
+  intro: boolean; // drawings draw themselves at the start (off = a seamless loop from the first frame)
+  neutral: boolean; // no topic: no names, dates or labels; glyphs, constellations and Moon phases cycle
+  palette: 'rich' | 'quiet'; // rich = color fills in Sage, Dried Rose, Ochre and Linen; quiet = mostly line work
   safe: {top: number; bottom: number; left: number; right: number}; // pixels kept clear of Instagram's interface
   backgroundOpacity: number; // 0..1, fades the illustration toward plain parchment
   backgroundBlur: number; // pixels
@@ -91,6 +94,9 @@ export const DEFAULTS: BgProps = {
   dark: false,
   exportMode: 'full',
   showGuides: false,
+  intro: true,
+  neutral: false,
+  palette: 'rich',
   safe: {top: 220, bottom: 420, left: 60, right: 140},
   backgroundOpacity: 1,
   backgroundBlur: 0,

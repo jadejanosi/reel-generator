@@ -8,6 +8,8 @@ import {Glyph, ZODIAC, Sign} from './glyphs';
 import {CONSTELLATIONS} from './assets/constellations';
 import {INK, LINEN, OCHRE, PARCHMENT, SAGE, FELL_SC, MONO, alpha} from './theme';
 import type {Intensity} from './types';
+import {STYLE} from './style';
+import {ROSE} from './theme';
 
 /* ---------------- Randomness and motion ---------------- */
 
@@ -38,14 +40,14 @@ export type Motion = {
   spin: (symmetry: number, secondsPerStep: number) => number;
 };
 
-export const makeMotion = (f: number, fps: number, total: number, intensity: Intensity): Motion => {
+export const makeMotion = (f: number, fps: number, total: number, intensity: Intensity, intro = true): Motion => {
   const k = intensity === 'static' ? 0 : intensity === 'editorial' ? 1.6 : 1;
   const T = total / fps;
   const stretch = intensity === 'editorial' ? 1.25 : 0.85;
   return {
     f, fps, total, k, editorial: intensity === 'editorial',
     reveal: (start, dur) => {
-      if (k === 0) return 1;
+      if (k === 0 || !intro) return 1;
       return interpolate(f / fps, [start * stretch, (start + dur) * stretch], [0, 1], {
         extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.inOut(Easing.cubic),
       });
@@ -154,8 +156,13 @@ export const ZodiacWheel: React.FC<{
         const mid = polar(cx, cy, r - band / 2, signAngle(i * 30 + 15));
         const on = progress >= (i + 1) / 12;
         const isHi = highlight === s;
+        // Rich palette: the band is tinted by element (fire Dried Rose, earth Sage, air Ochre, water Linen).
+        const elementFill = [ROSE, SAGE, OCHRE, LINEN][i % 4];
+        const elementA = [0.42, 0.42, 0.44, 0.95][i % 4];
+        const seg = `M${polar(cx, cy, r, a0).x} ${polar(cx, cy, r, a0).y} A${r} ${r} 0 0 0 ${polar(cx, cy, r, a0 - 30).x} ${polar(cx, cy, r, a0 - 30).y} L${polar(cx, cy, inner, a0 - 30).x} ${polar(cx, cy, inner, a0 - 30).y} A${inner} ${inner} 0 0 1 ${p2.x} ${p2.y} Z`;
         return (
           <g key={s}>
+            {STYLE.rich && on ? <path d={seg} fill={alpha(elementFill, elementA)} stroke="none" /> : null}
             {isHi && on ? (
               <path
                 d={`M${polar(cx, cy, r, a0).x} ${polar(cx, cy, r, a0).y} A${r} ${r} 0 0 0 ${polar(cx, cy, r, a0 - 30).x} ${polar(cx, cy, r, a0 - 30).y} L${polar(cx, cy, inner, a0 - 30).x} ${polar(cx, cy, inner, a0 - 30).y} A${inner} ${inner} 0 0 1 ${p2.x} ${p2.y} Z`}

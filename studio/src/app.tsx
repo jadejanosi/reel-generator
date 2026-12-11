@@ -370,13 +370,17 @@ const App: React.FC = () => {
           <Choice {...b} path={['intensity']} options={[['static', 'Static'], ['subtle', 'Subtle'], ['editorial', 'Editorial']]} />
           <label style={S.label}>Length</label>
           <div>
-            {DURATIONS.map((d) => <button key={d} style={S.btn(!matchFootage && p.durationSeconds === d)} onClick={() => { setMatchFootage(false); set(['durationSeconds'], d); }}>{d}s</button>)}
+            {[...DURATIONS, 180].map((d) => <button key={d} style={S.btn(!matchFootage && p.durationSeconds === d)} onClick={() => { setMatchFootage(false); set(['durationSeconds'], d); }}>{d}s</button>)}
             <button style={S.btn(matchFootage)} disabled={!footageSeconds} onClick={() => setMatchFootage(true)}>Match my video{footageSeconds ? ` (${footageSeconds.toFixed(1)}s)` : ''}</button>
           </div>
           <div style={{display: 'flex', alignItems: 'center', gap: 8}}>
             <span style={S.hint}>Custom seconds:</span>
             <input style={{...S.input, width: 90}} type="number" min={2} max={600} value={p.durationSeconds} onChange={(e) => { setMatchFootage(false); set(['durationSeconds'], Math.max(1, Number(e.target.value) || 1)); }} />
           </div>
+          <Check {...b} path={['neutral']} label="No topic (no names or dates; signs and planets cycle)" />
+          <Check {...b} path={['intro']} label="Drawings draw themselves at the start (off = seamless loop)" />
+          <label style={S.label}>Color</label>
+          <Choice {...b} path={['palette']} options={[['rich', 'Rich color'], ['quiet', 'Quiet line work']]} />
           <label style={S.label}>Show</label>
           {(['border', 'rings', 'grid', 'illustration', 'glyphs', 'stars', 'labels'] as const).map((k) => <Check key={k} {...b} path={['elements', k]} label={{border: 'Border', rings: 'Rings', grid: 'Grids and orbits', illustration: 'Main illustration', glyphs: 'Glyphs', stars: 'Stars', labels: 'Labels and captions'}[k]} />)}
           <Slider {...b} path={['backgroundOpacity']} label="Background strength" min={0} max={1} step={0.05} fmt={(v) => `${Math.round(v * 100)}%`} />

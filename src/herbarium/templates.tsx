@@ -12,6 +12,7 @@ import type {BgProps} from './types';
 import {Layout, Rect, calmFactor, W, H} from './layout';
 import type {MoonFact, PlanetFact} from './ephem';
 import {INK, LINEN, OCHRE, PARCHMENT, ROSE, SAGE, FELL, alpha} from './theme';
+import {STYLE, TOPIC} from './style';
 
 export type Facts = {
   date: Date | null;
@@ -60,6 +61,8 @@ export const CelestialAtlas: React.FC<TplProps> = ({p, L, m, facts, topFree}) =>
   const spin = m.spin(5, 24);
   const twinkle = (i: number) => (i % 7 === 0 ? 0.65 + 0.35 * (0.5 + 0.5 * m.osc(11 + (i % 4) * 3, i)) : 1);
   const calm = (x: number, y: number) => calmFactor(L, x, y);
+  const cFade = TOPIC.neutral ? TOPIC.fade[sign] ?? 1 : 1;
+  const cDraw = (start: number, dur: number) => (TOPIC.neutral ? Math.min(1, TOPIC.signT / 3.5) : m.reveal(start, dur));
   const coord = `RA ${Math.floor(((C.center[0] + 360) % 360) / 15)}h ${String(Math.round(((((C.center[0] + 360) % 360) / 15) % 1) * 60)).padStart(2, '0')}m · DEC ${C.center[1] >= 0 ? '+' : '−'}${Math.abs(Math.round(C.center[1]))}°`;
   const planetCaption = facts.p1 ? `${PLANET_NAMES[p.planet]} ${facts.p1.label}${facts.p1.retrograde ? ' Rx' : ''} · computed ${facts.stamp}` : '';
 
@@ -85,20 +88,21 @@ export const CelestialAtlas: React.FC<TplProps> = ({p, L, m, facts, topFree}) =>
         {E.rings ? <TickRing cx={cx} cy={cy} r={r} ticks={120} every={10} len={8} major={18} rot={spin} progress={m.reveal(0, 2)} /> : null}
         {E.rings ? <circle cx={cx} cy={cy} r={r - 52} fill="none" stroke={SAGE} strokeWidth={0.8} strokeDasharray="2 7" /> : null}
         {E.labels ? <g opacity={m.reveal(1.2, 1)}>{hourLabels(r - 30, rock)}</g> : null}
-        {E.illustration ? <ConstellationFigure id={cid} cx={lc.x} cy={lc.y - 40} size={250} progress={m.reveal(0.6, 4)} twinkle={twinkle} clip={{cx: lc.x, cy: lc.y - 40, r: 150}} /> : null}
-        {E.grid ? <circle cx={lc.x} cy={lc.y - 40} r={150} fill="none" stroke={SAGE} strokeWidth={1.2} /> : null}
+        {STYLE.rich && E.illustration ? <circle cx={rc.x} cy={rc.y + 40} r={135} fill={alpha(ROSE, 0.1)} stroke={OCHRE} strokeWidth={1} /> : null}
+        {E.illustration ? <g opacity={cFade}><ConstellationFigure id={cid} cx={lc.x} cy={lc.y - 40} size={250} progress={cDraw(0.6, 4)} twinkle={twinkle} clip={{cx: lc.x, cy: lc.y - 40, r: 150}} /></g> : null}
+        {E.grid ? <circle cx={lc.x} cy={lc.y - 40} r={150} fill={STYLE.rich ? alpha(SAGE, 0.16) : 'none'} stroke={SAGE} strokeWidth={1.2} /> : null}
         {E.labels ? <Caption x={lc.x} y={lc.y + 150} fig={C.name} text={coord} /> : null}
         {E.rings ? <Orbit cx={rc.x} cy={rc.y + 40} rx={105} ry={40} tilt={-14} progress={m.reveal(1, 2)} /> : null}
         {E.glyphs ? (
           <g>
             <circle cx={rc.x} cy={rc.y + 40} r={7} fill={OCHRE} />
-            <circle cx={pm.x} cy={pm.y} r={22} fill={PARCHMENT} stroke={ROSE} strokeWidth={1.6} />
+            <circle cx={pm.x} cy={pm.y} r={22} fill={STYLE.rich ? alpha(ROSE, 0.25) : PARCHMENT} stroke={ROSE} strokeWidth={1.6} />
             <Glyph name={p.planet} x={pm.x} y={pm.y} size={26} color={ROSE} weight={2.2} progress={m.reveal(1.5, 1)} />
             <Glyph name={sign} x={rc.x} y={rc.y - 110} size={58} color={INK} weight={1.8} progress={m.reveal(1.8, 1.4)} />
           </g>
         ) : null}
         {E.labels ? <Caption x={rc.x} y={rc.y + 150} fig={PLANET_NAMES[p.planet]} text={facts.p1 ? facts.p1.label : ''} /> : null}
-        {topFree && E.illustration ? <ConstellationFigure id={cid} cx={W / 2} cy={300} size={340} progress={m.reveal(0.4, 4)} twinkle={twinkle} fieldStars={false} /> : null}
+        {topFree && E.illustration ? <g opacity={cFade}><ConstellationFigure id={cid} cx={W / 2} cy={300} size={340} progress={cDraw(0.4, 4)} twinkle={twinkle} fieldStars={false} /></g> : null}
         {E.stars ? <StarField seed={p.seed} count={46} avoid={calm} m={m} /> : null}
         {E.labels && facts.p1 ? <SvgLabel x={rc.x} y={rc.y + 200} text={`computed ${facts.stamp.split(',')[0]}`} size={14} color={INK} font="mono" opacity={0.75} spacing={0} /> : null}
       </g>
@@ -114,7 +118,7 @@ export const CelestialAtlas: React.FC<TplProps> = ({p, L, m, facts, topFree}) =>
       {E.rings ? <TickRing cx={cx} cy={cy} r={r} ticks={72} every={6} rot={spin} progress={m.reveal(0, 2)} /> : null}
       {E.rings ? <circle cx={cx} cy={cy} r={r + 56} fill="none" stroke={SAGE} strokeWidth={0.8} /> : null}
       {E.labels ? <g opacity={m.reveal(1.2, 1)}>{hourLabels(r + 30, rock)}</g> : null}
-      {E.illustration ? <ConstellationFigure id={cid} cx={cx} cy={cy} size={r * 1.5} progress={m.reveal(0.6, 4.5)} twinkle={twinkle} clip={{cx, cy, r: r * 0.96}} /> : null}
+      {E.illustration ? <g opacity={cFade}><ConstellationFigure id={cid} cx={cx} cy={cy} size={r * 1.5} progress={cDraw(0.6, 4.5)} twinkle={twinkle} clip={{cx, cy, r: r * 0.96}} /></g> : null}
       {E.rings ? <Orbit cx={cx} cy={cy} rx={orbit.rx} ry={orbit.ry} tilt={orbit.tilt} dash="4 6" /> : null}
       {E.glyphs ? (
         <g opacity={m.reveal(1.6, 1)}>
@@ -182,6 +186,8 @@ export const PlanetaryHerbarium: React.FC<TplProps> = ({p, L, m, topFree}) => {
     const [lp, rp] = L.panels;
     return (
       <g>
+        {STYLE.rich ? <rect x={60} y={600} width={W - 120} height={1090} fill="none" stroke={SAGE} strokeWidth={26} opacity={0.35} /> : null}
+        {STYLE.rich ? <rect x={86} y={626} width={W - 172} height={1038} fill="none" stroke={OCHRE} strokeWidth={1.4} /> : null}
         {E.illustration ? <Plant form={form} x={150} y={1660} height={980} seed={p.seed} progress={draw} sway={sway} /> : null}
         {E.illustration ? <Plant form={p.seed % 2 ? 'leafy-sprig' : 'fern'} x={950} y={1700} height={640} seed={p.seed + 3} progress={m.reveal(1.2, 5)} sway={sway} mirror /> : null}
         {E.labels ? <SpecimenLabel x={rp.x + 5} y={rp.y} w={rp.w - 10} p={p} m={m} at={2.5} /> : null}
@@ -223,8 +229,9 @@ export const PlanetaryHerbarium: React.FC<TplProps> = ({p, L, m, topFree}) => {
 const AspectWheel: React.FC<{cx: number; cy: number; r: number; p: BgProps; m: Motion; facts: Facts; band?: number; showAspect?: boolean; rot?: number}> = ({cx, cy, r, p, m, facts, band = 54, showAspect = true, rot = 0}) => {
   const real = !!(facts.p1 && facts.p2);
   // Decorative markers sit mid-sign when there is no date; real ones sit at computed longitudes.
-  const lon1 = real ? facts.p1!.lon : ZODIAC.indexOf(p.sign) * 30 + 15;
-  const lon2 = real ? facts.p2!.lon : ZODIAC.indexOf(p.sign2) * 30 + 15;
+  const travel = TOPIC.neutral ? (360 * m.f) / m.total : 0;
+  const lon1 = real ? facts.p1!.lon : TOPIC.neutral ? 15 + travel : ZODIAC.indexOf(p.sign) * 30 + 15;
+  const lon2 = real ? facts.p2!.lon : TOPIC.neutral ? 135 + travel * 2 : ZODIAC.indexOf(p.sign2) * 30 + 15;
   const inner = r - band;
   const a1 = signAngle(lon1);
   const a2 = signAngle(lon2);
@@ -234,7 +241,7 @@ const AspectWheel: React.FC<{cx: number; cy: number; r: number; p: BgProps; m: M
   const hl = facts.aspect || (!real && p.aspect);
   return (
     <g>
-      <ZodiacWheel cx={cx} cy={cy} r={r} band={band} rot={rot} progress={m.reveal(0.3, 2.4)} highlight={real ? facts.p1!.sign : p.sign} />
+      <ZodiacWheel cx={cx} cy={cy} r={r} band={band} rot={rot} progress={m.reveal(0.3, 2.4)} highlight={TOPIC.neutral ? '' : real ? facts.p1!.sign : p.sign} />
       {[a1, a2].map((a, i) => {
         const t1 = polar(cx, cy, inner, a);
         const t2 = polar(cx, cy, inner - 16, a);
@@ -279,7 +286,7 @@ export const AstrologicalObservatory: React.FC<TplProps> = ({p, L, m, facts, top
     const rc = center(rp);
     return (
       <g>
-        {E.rings ? <ZodiacWheel cx={cx} cy={cy} r={r} band={60} rot={rock} progress={m.reveal(0.2, 2.6)} highlight={real ? facts.p1!.sign : p.sign} degreeTicks /> : null}
+        {E.rings ? <ZodiacWheel cx={cx} cy={cy} r={r} band={60} rot={rock} progress={m.reveal(0.2, 2.6)} highlight={TOPIC.neutral ? '' : real ? facts.p1!.sign : p.sign} degreeTicks /> : null}
         {E.rings ? <TickRing cx={cx} cy={cy} r={r - 74} ticks={72} every={6} len={6} major={12} rot={spin} progress={m.reveal(0.8, 2)} /> : null}
         {E.illustration ? <ArmillarySphere cx={lc.x} cy={lc.y - 80} r={105} angle={armAngle} progress={m.reveal(0.6, 1.6)} /> : null}
         {E.labels ? <Caption x={lc.x + 20} y={lc.y + 130} fig="Fig. II." /> : null}
@@ -313,10 +320,10 @@ export const LunarArchive: React.FC<TplProps> = ({p, L, m, facts, topFree}) => {
   const factual = p.moon.phase === 'auto' && !!facts.moon;
   const base = factual ? facts.moon!.phaseAngle : PHASE_ANGLES[p.moon.phase] ?? 45;
   // A factual phase is never animated; a chosen one drifts a few degrees (gradually changing illumination).
-  const phase = factual ? base : base + m.osc(30) * 6 * m.k;
+  const phase = TOPIC.neutral ? (360 * m.f) / m.total : factual ? base : base + m.osc(30) * 6 * m.k;
   const libration = m.osc(40) * 3 * m.k;
   const spin = m.spin(15, 30);
-  const current = Math.round((((base % 360) + 360) % 360) / 45) % 8;
+  const current = Math.round((((phase % 360) + 360) % 360) / 45) % 8;
   const names = ['New', 'Wax. cres.', 'First qtr', 'Wax. gib.', 'Full', 'Wan. gib.', 'Last qtr', 'Wan. cres.'];
   const caption = factual
     ? `${facts.moon!.phaseName} · ${Math.round(facts.moon!.illuminated * 100)}% lit · Moon ${facts.moon!.label} · computed ${facts.stamp}`
@@ -340,6 +347,8 @@ export const LunarArchive: React.FC<TplProps> = ({p, L, m, facts, topFree}) => {
     }
     return (
       <g transform={`rotate(${libration} ${cx} ${cy})`}>
+        {STYLE.rich ? <circle cx={cx} cy={cy} r={r * 1.22} fill={alpha(OCHRE, 0.16)} stroke={OCHRE} strokeWidth={1.2} /> : null}
+        {STYLE.rich ? <circle cx={cx} cy={cy} r={r * 1.1} fill={alpha(LINEN, 0.6)} /> : null}
         <EngravedMoon cx={cx} cy={cy} r={r} phase={p.moon.eclipse === 'lunar' ? 180 : phase} seed={p.seed} id={id} />
         {p.moon.eclipse === 'lunar' ? <circle cx={cx + r * 0.25} cy={cy - r * 0.1} r={r * 1.05} fill={alpha(ROSE, 0.35)} clipPath={`url(#${id}-disc)`} /> : null}
       </g>
@@ -353,6 +362,7 @@ export const LunarArchive: React.FC<TplProps> = ({p, L, m, facts, topFree}) => {
       const on = i === current;
       return (
         <g key={i} opacity={m.reveal(1.4 + k * 0.18, 0.7)}>
+          {STYLE.rich ? <circle cx={px} cy={py} r={size + 14} fill={alpha(i % 2 ? SAGE : OCHRE, 0.18)} /> : null}
           <EngravedMoon cx={px} cy={py} r={size} phase={i * 45} seed={p.seed + i} id={`ph${i}`} detail={0.4} />
           {on ? <circle cx={px} cy={py} r={size + 9} fill="none" stroke={OCHRE} strokeWidth={2} /> : null}
           {E.labels ? <SvgLabel x={px} y={py + size + 26} text={names[i]} size={14} color={on ? INK : SAGE} font="mono" /> : null}
@@ -439,6 +449,8 @@ const Motif: React.FC<{cx: number; cy: number; r: number; p: BgProps; m: Motion;
       // Planetary seal: a heptagram of the seven classical planets.
       body = (
         <g>
+          {STYLE.rich ? <circle cx={cx} cy={cy} r={r} fill={alpha(accent, 0.12)} /> : null}
+          {STYLE.rich ? <circle cx={cx} cy={cy} r={r * 0.86} fill={alpha(orn, 0.1)} /> : null}
           {circle(cx, cy, r, draw(0, 4))}
           {circle(cx, cy, r * 0.86, draw(0, 4), line, 0.7)}
           {path(poly(7, 3, r * 0.74), draw(1, 4))}
@@ -522,7 +534,7 @@ export const AstrologicalDispatch: React.FC<TplProps> = ({p, L, m, facts}) => {
     const sway = (i: number) => m.osc(8, i) * 1.5 * m.k;
     return (
       <g opacity={o}>
-        <rect x={x - size / 2 - 14} y={y - size / 2 - 14} width={size + 28} height={size + 28} fill="none" stroke={INK} strokeWidth={1} />
+        <rect x={x - size / 2 - 14} y={y - size / 2 - 14} width={size + 28} height={size + 28} fill={STYLE.rich ? alpha(SAGE, 0.14) : 'none'} stroke={INK} strokeWidth={1} />
         {d.illustration === 'botanical' ? <Plant form={p.plant.form} x={x} y={y + size / 2 - 6} height={size * 0.95} seed={p.seed} progress={1} sway={sway} roots={false} /> : null}
         {d.illustration === 'moon' ? <EngravedMoon cx={x} cy={y} r={size * 0.42} phase={facts.moon ? facts.moon.phaseAngle : 120} seed={p.seed} id="dmoon" detail={0.6} /> : null}
         {d.illustration === 'instrument' ? <ArmillarySphere cx={x} cy={y - 10} r={size * 0.33} angle={20 + m.osc(50) * 30 * m.k} /> : null}
@@ -537,6 +549,7 @@ export const AstrologicalDispatch: React.FC<TplProps> = ({p, L, m, facts}) => {
   };
   const masthead = (
     <g>
+      {STYLE.rich ? <rect x={70} y={top} width={W - 140} height={138} fill={alpha(LINEN, 0.6)} /> : null}
       <Rule x={70} y={top} w={W - 140} color={INK} weight={2.4} progress={ruleP} />
       <Rule x={70} y={top + 7} w={W - 140} color={INK} weight={0.8} progress={ruleP} />
       <text x={W / 2} y={top + 74} textAnchor="middle" fontFamily={FELL} fontSize={62} fill={INK} opacity={m.reveal(0.3, 1)}>The Astrological Dispatch</text>
@@ -583,12 +596,20 @@ export const AstrologicalDispatch: React.FC<TplProps> = ({p, L, m, facts}) => {
   const [p0, p1] = L.halo ? L.panels : [L.panels[0], L.panels[1] || L.panels[0]];
   return (
     <g>
-      {E.labels ? masthead : null}
+      {E.labels || p.neutral ? masthead : null}
       {E.illustration ? (L.halo ? illoAt(p0.x + p0.w / 2, p0.y + 330, 200) : L.placement === 'lower' ? illoAt(W / 2, L.feature.cy + 40, 320) : illoAt(L.side!.x + L.side!.w / 2, L.side!.y + 300, 260)) : null}
       {E.labels ? <Caption x={L.halo ? p0.x + p0.w / 2 : L.placement === 'lower' ? W / 2 : L.side!.x + L.side!.w / 2} y={L.halo ? p0.y + 480 : L.placement === 'lower' ? L.feature.cy + 240 : L.side!.y + 470} fig={`Fig. ${ROMAN[p.seed % 12]}`} opacity={m.reveal(2.6, 1)} /> : null}
       {E.glyphs ? <Glyph name={p.planet} x={L.halo ? p1.x + p1.w / 2 : L.placement === 'lower' ? W - 150 : (L.side!.x + L.side!.w / 2)} y={L.halo ? p1.y + 330 : L.placement === 'lower' ? L.feature.cy - 150 : L.side!.y + 600} size={70} color={ROSE} weight={2.2} progress={m.reveal(2.4, 1.2)} /> : null}
       {E.labels ? stamp(L.halo ? p1.x + p1.w / 2 : L.placement === 'lower' ? 190 : L.side!.x + L.side!.w / 2, L.halo ? p1.y + 480 : L.placement === 'lower' ? L.feature.cy + 160 : L.side!.y + 720) : null}
       {E.rings ? <g opacity={0.8}>{[0.33, 0.66].map((k) => <Rule key={k} x={70} y={H - s.bottom + 10 + k * 40} w={W - 140} color={INK} weight={0.6} progress={ruleP} />)}</g> : null}
+      {STYLE.rich ? (
+        <g>
+          <rect x={46} y={top + 160} width={26} height={H - top - 160 - s.bottom} fill={alpha(ROSE, 0.55)} />
+          <rect x={W - 72} y={top + 160} width={26} height={H - top - 160 - s.bottom} fill={alpha(SAGE, 0.5)} />
+          <rect x={80} y={top + 160} width={4} height={H - top - 160 - s.bottom} fill={OCHRE} />
+          <rect x={W - 84} y={top + 160} width={4} height={H - top - 160 - s.bottom} fill={OCHRE} />
+        </g>
+      ) : null}
       {timeline}
       {E.labels && factLine ? factLine.split(' · ').map((t, i) => (
         <SvgLabel key={i} x={L.halo ? p1.x + p1.w / 2 : L.placement === 'lower' ? W / 2 : L.side!.x + L.side!.w / 2} y={(L.halo ? p1.y + 560 : L.placement === 'lower' ? L.feature.cy + 280 : L.side!.y + 800) + i * 22} text={t} size={15} color={INK} font="mono" opacity={0.85} spacing={0} />

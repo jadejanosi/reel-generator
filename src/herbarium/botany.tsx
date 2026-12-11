@@ -5,6 +5,7 @@ import React from 'react';
 import {rng} from './draw';
 import {INK, SAGE, PARCHMENT, ROSE, alpha} from './theme';
 import type {PlantForm} from './types';
+import {fillAlpha} from './style';
 
 type P = {x: number; y: number};
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -45,7 +46,7 @@ const Leaf: React.FC<{L: number; Wd: number; p: number; veins?: number; color?: 
     : `M0 0 C${L * 0.25} ${-Wd * 0.65} ${L * 0.7} ${-Wd * 0.55} ${L} 0 C${L * 0.7} ${Wd * 0.55} ${L * 0.25} ${Wd * 0.65} 0 0 Z`;
   return (
     <g>
-      <Drawn d={outline} p={p} color={color} w={1.5} fill={alpha(SAGE, 0.1)} />
+      <Drawn d={outline} p={p} color={color} w={1.5} fill={alpha(SAGE, fillAlpha(0.1, 0.5))} />
       <Drawn d={`M0 0 L${L * 0.94} 0`} p={seg(p, 0.3, 1)} color={color} w={0.9} />
       {Array.from({length: veins}, (_, i) => {
         const t = (i + 1) / (veins + 1);
@@ -72,7 +73,7 @@ const Flower: React.FC<{r: number; p: number; petals?: number; seed: number}> = 
         const pp = seg(p, i / petals / 2, 0.5 + i / petals / 2);
         return (
           <g key={i} transform={`rotate(${a})`}>
-            <Drawn d={d} p={pp} color={INK} w={1.3} fill={alpha(ROSE, 0.1)} />
+            <Drawn d={d} p={pp} color={INK} w={1.3} fill={alpha(ROSE, fillAlpha(0.1, 0.6))} />
             <Drawn d={`M${r * 0.15} 0 L${r * 0.75} 0`} p={pp} color={INK} w={0.5} />
           </g>
         );
@@ -155,7 +156,7 @@ export const Plant: React.FC<PlantProps> = ({form, x, y, height, seed, progress,
     }
   } else if (form === 'bulb') {
     // Bulb, roots below, long strap leaves and one flower.
-    parts.push(<Drawn key="bulb" d={`M0 0 C${-h * 0.09} ${-h * 0.01} ${-h * 0.08} ${h * 0.09} 0 ${h * 0.1} C${h * 0.08} ${h * 0.09} ${h * 0.09} ${-h * 0.01} 0 0`} p={seg(progress, 0, 0.3)} color={INK} w={1.5} fill={alpha(SAGE, 0.08)} />);
+    parts.push(<Drawn key="bulb" d={`M0 0 C${-h * 0.09} ${-h * 0.01} ${-h * 0.08} ${h * 0.09} 0 ${h * 0.1} C${h * 0.08} ${h * 0.09} ${h * 0.09} ${-h * 0.01} 0 0`} p={seg(progress, 0, 0.3)} color={INK} w={1.5} fill={alpha(SAGE, fillAlpha(0.08, 0.3))} />);
     parts.push(<Drawn key="bulb2" d={`M${-h * 0.05} ${h * 0.02} C${-h * 0.05} ${h * 0.07} ${-h * 0.02} ${h * 0.09} 0 ${h * 0.1}`} p={seg(progress, 0.1, 0.35)} color={INK} w={0.8} />);
     [-1, 1, -0.5, 0.6].forEach((s, i) => {
       const L = h * (0.55 + i * 0.07);
@@ -217,7 +218,7 @@ export const Plant: React.FC<PlantProps> = ({form, x, y, height, seed, progress,
         const a = rand() * Math.PI * 2;
         const d = 8 + rand() * 16;
         if (tipP > j / 6)
-          parts.push(<circle key={`b${k}${j}`} cx={b.x + Math.cos(a) * d + (k % 2 ? 22 : -22)} cy={b.y + Math.sin(a) * d} r={7 + rand() * 3} fill={alpha(ROSE, 0.18)} stroke={INK} strokeWidth={1.1} />);
+          parts.push(<circle key={`b${k}${j}`} cx={b.x + Math.cos(a) * d + (k % 2 ? 22 : -22)} cy={b.y + Math.sin(a) * d} r={7 + rand() * 3} fill={alpha(ROSE, fillAlpha(0.18, 0.75))} stroke={INK} strokeWidth={1.1} />);
       }
     });
   } else if (form === 'fern') {
@@ -242,5 +243,5 @@ export const Seed: React.FC<{x: number; y: number; s: number; kind: number; p: n
     `M0 ${-s} C${s * 0.8} ${-s * 0.6} ${s * 0.8} ${s * 0.6} 0 ${s} C${-s * 0.8} ${s * 0.6} ${-s * 0.8} ${-s * 0.6} 0 ${-s} Z M0 ${-s * 0.7} L0 ${s * 0.7} M${-s * 0.4} ${-s * 0.2} L${s * 0.4} ${-s * 0.2} M${-s * 0.4} ${s * 0.25} L${s * 0.4} ${s * 0.25}`,
     `M${-s} ${s * 0.3} Q0 ${-s * 1.2} ${s} ${s * 0.3} Q0 ${s * 0.8} ${-s} ${s * 0.3} Z M0 ${-s * 0.4} L0 ${s * 0.5}`,
   ];
-  return <g transform={`translate(${x} ${y})`}><Drawn d={shapes[kind % 3]} p={p} color={INK} w={1.1} fill={alpha(SAGE, 0.1)} /></g>;
+  return <g transform={`translate(${x} ${y})`}><Drawn d={shapes[kind % 3]} p={p} color={INK} w={1.1} fill={alpha(SAGE, fillAlpha(0.1, 0.35))} /></g>;
 };
