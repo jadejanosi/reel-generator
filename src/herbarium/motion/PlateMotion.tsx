@@ -11,7 +11,7 @@ import {Glyph, ZODIAC} from '../glyphs';
 import {rng, moonShadowPath} from '../draw';
 
 export const PLATE_FPS = 30;
-export const PLATE_TEMPLATES = ['atlas', 'herbarium', 'observatory', 'lunar', 'grimoire', 'clock'] as const;
+export const PLATE_TEMPLATES = ['atlas', 'herbarium', 'observatory', 'lunar', 'grimoire', 'clock', 'midnight', 'starlit'] as const;
 export type PlateTemplate = (typeof PLATE_TEMPLATES)[number];
 export type PlateMotionProps = {template: PlateTemplate; loopSeconds: number; speed: number};
 export const PLATE_DEFAULTS: PlateMotionProps = {template: 'atlas', loopSeconds: 180, speed: 1};
@@ -43,7 +43,15 @@ type ImgLayer = {
 };
 type SvgLayer = {kind: 'svg'; node: React.ReactNode};
 type Layer = ImgLayer | SvgLayer;
-type Scene = {bg: string; glow: string; glowA: number; layers: Layer[]; stars: {count: number; colors: string[]}; frame: [string, string]};
+type Ground = {kind: 'sky'; glowX: number; glowY: number} | {kind: 'band'; band: number; glowX: number};
+type Scene = {bg: string; glow: string; glowA: number; ground?: Ground; layers: Layer[]; stars: {count: number; colors: string[]; day?: string[]; split?: number}; frame: [string, string]; sweep?: number};
+
+/* Jade in Retrograde web tokens: Starlit Cream + Peacock Midnight (Jade, 2026-12-11). */
+const J = {
+  page: '#F3ECDC', card: '#FAF6EC', mist: '#C8D8D4', ink: '#14213D', peacockDeep: '#0E6A70', peacock: '#13777E',
+  jungle: '#2E7D5B', jungleDeep: '#246B4C', goldDeep: '#B8963A',
+  midnight: '#0F1A2E', black: '#0B0C10', skyPeacock: '#1C7C84', peacockLight: '#5FB8BE', cream: '#F1E8D4', gold: '#E6C877',
+};
 
 /* ---------------- SVG building blocks ---------------- */
 const Band: React.FC<{cx: number; cy: number; r: number; w: number; color: string; edge: string; rot: number; ticks?: number; tickColor?: string; glyphs?: string; numerals?: string}> = ({
@@ -122,9 +130,9 @@ const Orbits: React.FC<{cx: number; cy: number; planets: Planet[]; tt: T; ring?:
 };
 
 // A colored elliptical band that tumbles (its tilt turns and its height breathes), with traveling dashes.
-const Hoop: React.FC<{cx: number; cy: number; rx: number; ry: number; tilt: number; w: number; color: string; dash: string; offset: number}> = ({cx, cy, rx, ry, tilt, w, color, dash, offset}) => (
+const Hoop: React.FC<{cx: number; cy: number; rx: number; ry: number; tilt: number; w: number; color: string; dash: string; offset: number; edge?: string}> = ({cx, cy, rx, ry, tilt, w, color, dash, offset, edge = INK}) => (
   <g transform={`rotate(${tilt} ${cx} ${cy})`}>
-    <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke={INK} strokeWidth={w + 6} opacity={0.85} />
+    <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke={edge} strokeWidth={w + 6} opacity={0.85} />
     <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke={color} strokeWidth={w} />
     <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill="none" stroke={dash} strokeWidth={w * 0.22} strokeDasharray="18 26" strokeDashoffset={offset} />
   </g>
@@ -146,7 +154,52 @@ const Sparkle: React.FC<{x: number; y: number; s: number; color: string; o: numb
   return <path d={d} transform={`translate(${x} ${y}) rotate(${rot})`} fill={color} opacity={o} />;
 };
 
-/* ---------------- the six pages ---------------- */
+// The website's leafy vine: a wavy stem that travels sideways, leaves that sway, curling tendrils, gold buds.
+const Vine: React.FC<{y: number; tt: T; stem: string; leaves: string[]; bud: string; amp?: number}> = ({y, tt, stem, leaves, bud, amp = 26}) => {
+  const ph = (TAU * 6 * tt.t) / tt.L;
+  const yAt = (x: number) => y + amp * Math.sin((TAU * x) / 360 + ph) + amp * 0.35 * Math.sin((TAU * x) / 150 - ph * 2);
+  const slope = (x: number) => (yAt(x + 1) - yAt(x - 1)) / 2;
+  const d = Array.from({length: 100}, (_, i) => {
+    const x = -40 + i * 12;
+    return `${i ? 'L' : 'M'}${x} ${yAt(x).toFixed(1)}`;
+  }).join(' ');
+  const items: React.ReactNode[] = [];
+  for (let k = 0; k < 18; k++) {
+    const x = -10 + k * 64;
+    const yy = yAt(x);
+    const ang = (Math.atan(slope(x)) * 180) / Math.PI;
+    const up = k % 2 ? -1 : 1;
+    const sz = 40 + (k % 3) * 8;
+    const rot = ang + up * 52 + 12 * wave(tt, 30, k);
+    items.push(
+      <g key={`l${k}`} transform={`translate(${x} ${yy}) rotate(${rot})`}>
+        <path d={`M0 0 Q${sz * 0.5} ${-sz * 0.42} ${sz} 0 Q${sz * 0.5} ${sz * 0.42} 0 0Z`} fill={leaves[k % leaves.length]} stroke={stem} strokeWidth={1.5} />
+        <line x1={2} y1={0} x2={sz * 0.85} y2={0} stroke={stem} strokeWidth={1.2} opacity={0.7} />
+      </g>,
+    );
+    if (k % 3 === 1) {
+      const pts = Array.from({length: 26}, (_, u) => {
+        const f = u / 25;
+        const rr = 24 * (1 - f * 0.85);
+        const a = f * Math.PI * 3.2 + (TAU * 2 * tt.t) / tt.L * (k % 2 ? 1 : -1) * 0.5;
+        return `${(x + 10 + f * 30 + rr * Math.cos(a)).toFixed(1)},${(yy - up * (10 + f * 26) + rr * Math.sin(a) * up).toFixed(1)}`;
+      });
+      items.push(<polyline key={`t${k}`} points={pts.join(' ')} fill="none" stroke={stem} strokeWidth={2.5} strokeLinecap="round" />);
+    }
+    if (k % 4 === 2) {
+      const s = 7 + 4 * Math.max(0, wave(tt, 36, k));
+      items.push(<circle key={`b${k}`} cx={x + 20} cy={yAt(x + 20) + up * 8} r={s} fill={bud} />);
+    }
+  }
+  return (
+    <g>
+      <path d={d} fill="none" stroke={stem} strokeWidth={8} strokeLinecap="round" />
+      {items}
+    </g>
+  );
+};
+
+/* ---------------- the pages ---------------- */
 const scenes: Record<PlateTemplate, (tt: T) => Scene> = {
   // 01 Celestial Atlas: southern star chart over the planetary spheres, zodiac band, rays, orbits.
   atlas: (tt) => {
@@ -361,6 +414,93 @@ const scenes: Record<PlateTemplate, (tt: T) => Scene> = {
       ],
     };
   },
+
+  // 07 Peacock Midnight (web tokens): a constellation chart in a peacock and gold zodiac ring on the night sky,
+  // the leafy vine, a turning Moon with peacock-light ripples, gold and cream stars.
+  midnight: (tt) => {
+    const A = {x: 540, y: 740, d: 980};
+    const M = {x: 540, y: 1640, d: 470};
+    const ripple = [0, 1, 2].map((k) => {
+      const u = (((tt.t / 4 + k / 3) % 1) + 1) % 1;
+      return <circle key={k} cx={M.x} cy={M.y} r={M.d / 2 + 40 + u * 220} fill="none" stroke={J.peacockLight} strokeWidth={7 * (1 - u) + 1} opacity={0.85 * (1 - u)} />;
+    });
+    return {
+      bg: J.black, glow: J.skyPeacock, glowA: 0, ground: {kind: 'sky', glowX: 540 + 320 * wave(tt, 3), glowY: 900 + 360 * wave(tt, 2, 1)},
+      frame: [J.gold, J.skyPeacock], sweep: 0.07, stars: {count: 150, colors: [J.cream, J.gold, J.cream, J.gold]},
+      layers: [
+        {kind: 'svg', node: (
+          <g>
+            <Rays cx={A.x} cy={A.y} r={A.d / 2 + 80} len={460} count={48} rot={turn(tt, 2)} colors={[J.gold, J.skyPeacock, J.gold, J.peacockLight]} opacity={0.85} />
+            <circle cx={A.x} cy={A.y} r={A.d / 2 + 120} fill="none" stroke={J.peacockLight} strokeWidth={3} strokeDasharray="4 16" transform={`rotate(${-turn(tt, 3)} ${A.x} ${A.y})`} />
+          </g>
+        )},
+        {kind: 'img', src: P('jir-north'), x: A.x, y: A.y, w: A.d, rot: turn(tt, 4)},
+        {kind: 'svg', node: (
+          <g>
+            <Band cx={A.x} cy={A.y} r={A.d / 2 + 30} w={58} color={J.peacockDeep} edge={J.gold} rot={-turn(tt, 6)} ticks={72} tickColor={J.cream} glyphs={J.cream} />
+            <circle cx={A.x} cy={A.y} r={A.d / 2 + 74} fill="none" stroke={J.gold} strokeWidth={12} strokeDasharray="2 16" />
+            <Orbits cx={A.x} cy={A.y} tt={tt} ring={J.midnight} planets={[
+              {rx: 640, ry: 210, tilt: -12, turns: 9, color: J.gold, size: 28, ph: 0, path: J.gold},
+              {rx: 590, ry: 300, tilt: 24, turns: -6, color: J.peacockLight, size: 32, ph: 2, path: J.peacockLight, dashed: true},
+              {rx: 690, ry: 150, tilt: 4, turns: 12, color: J.jungle, size: 22, ph: 4, path: J.cream, dashed: true},
+            ]} />
+            <Vine y={1330} tt={tt} stem={J.jungleDeep} leaves={[J.jungle, J.peacock, J.jungle, J.skyPeacock]} bud={J.gold} />
+            {ripple}
+          </g>
+        )},
+        {kind: 'img', src: P('jir-moon'), x: M.x, y: M.y, w: M.d, rot: -turn(tt, 5)},
+        {kind: 'svg', node: <Band cx={M.x} cy={M.y} r={M.d / 2 + 20} w={30} color={J.gold} edge={J.peacockLight} rot={turn(tt, 8)} ticks={48} tickColor={J.midnight} />},
+      ],
+    };
+  },
+
+  // 08 Starlit Cream (web tokens): the website's midnight hero band with a swinging armillary sphere,
+  // the vine at the edge, and a cream page below with the planetary spheres in peacock and jungle rings.
+  starlit: (tt) => {
+    const S = {x: 540, y: 1300, d: 860};
+    const A = {x: 540, y: 330, d: 540};
+    const band = 640;
+    const hoops = [
+      {rx: 640, k: 0.3, tilt: turn(tt, 1) - 20, w: 30, color: J.peacock, dash: J.card, cyc: 3},
+      {rx: 590, k: 0.42, tilt: -turn(tt, 2) + 40, w: 24, color: J.jungle, dash: J.gold, cyc: 4},
+    ];
+    const hoop = (i: number) => {
+      const h = hoops[i];
+      return <Hoop key={i} cx={S.x} cy={S.y} rx={h.rx} ry={h.rx * (h.k + 0.16 * wave(tt, h.cyc, i))} tilt={h.tilt} w={h.w} color={h.color} dash={h.dash} edge={J.ink} offset={(tt.t / tt.L) * 44 * 400 * (i ? 1 : -1)} />;
+    };
+    return {
+      bg: J.page, glow: J.mist, glowA: 0, ground: {kind: 'band', band, glowX: 540 + 280 * wave(tt, 4)},
+      frame: [J.ink, J.goldDeep], sweep: 0.22, stars: {count: 100, colors: [J.cream, J.gold, J.cream, J.gold], day: [J.goldDeep, J.peacock, J.goldDeep, J.jungle], split: band},
+      layers: [
+        {kind: 'svg', node: (
+          <g>
+            {[0, 1, 2, 3].map((k) => <circle key={k} cx={S.x} cy={S.y} r={S.d / 2 + 90 + k * 46} fill="none" stroke={J.mist} strokeWidth={k % 2 ? 3 : 8} strokeDasharray={k % 2 ? '6 14' : undefined} transform={`rotate(${turn(tt, k % 2 ? 4 : -4)} ${S.x} ${S.y})`} />)}
+            {hoop(0)}
+          </g>
+        )},
+        {kind: 'img', src: P('jir-spheres'), x: S.x, y: S.y, w: S.d, rot: -turn(tt, 3), shadow: 'disc'},
+        {kind: 'svg', node: (
+          <g>
+            <Band cx={S.x} cy={S.y} r={S.d / 2 + 28} w={52} color={J.peacockDeep} edge={J.goldDeep} rot={turn(tt, 5)} ticks={72} tickColor={J.cream} glyphs={J.cream} />
+            {hoop(1)}
+            <Orbits cx={S.x} cy={S.y} tt={tt} paths={false} ring={J.card} planets={[
+              {rx: 600, ry: 200, tilt: 10, turns: 8, color: J.peacock, size: 30, ph: 0},
+              {rx: 540, ry: 290, tilt: -26, turns: -6, color: J.goldDeep, size: 32, ph: 3},
+              {rx: 630, ry: 150, tilt: -4, turns: 11, color: J.jungle, size: 22, ph: 5},
+            ]} />
+            <Rays cx={A.x} cy={A.y} r={A.d / 2 + 50} len={300} count={40} rot={-turn(tt, 3)} colors={[J.gold, J.skyPeacock, J.gold, J.peacockLight]} opacity={0.85} />
+          </g>
+        )},
+        {kind: 'img', src: P('jir-armillary'), x: A.x, y: A.y, w: A.d, rot: 24 * wave(tt, 9) + turn(tt, 1)},
+        {kind: 'svg', node: (
+          <g>
+            <Band cx={A.x} cy={A.y} r={A.d / 2 + 22} w={36} color={J.gold} edge={J.peacockLight} rot={turn(tt, 7)} ticks={60} tickColor={J.midnight} glyphs={J.midnight} />
+            <Vine y={band} tt={tt} stem={J.jungleDeep} leaves={[J.jungle, J.peacock, J.jungleDeep, J.jungle]} bud={J.gold} />
+          </g>
+        )},
+      ],
+    };
+  },
 };
 
 /* ---------------- rendering ---------------- */
@@ -388,7 +528,7 @@ const useImages = (files: string[]) => {
 };
 
 type Cam = {zoom: number; x: number; y: number};
-type Base = {bg: string; glow: string; glowA: number};
+type Base = {bg: string; glow: string; glowA: number; ground?: Ground};
 const ImgCanvas: React.FC<{layers: ImgLayer[]; imgs: Record<string, HTMLImageElement> | null; cam: Cam; frame: number; base?: Base}> = ({layers, imgs, cam, frame, base}) => {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
@@ -398,7 +538,24 @@ const ImgCanvas: React.FC<{layers: ImgLayer[]; imgs: Record<string, HTMLImageEle
     if (!ctx) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (base) {
+    if (base?.ground) {
+      const gr = base.ground;
+      ctx.fillStyle = base.bg;
+      ctx.fillRect(0, 0, W, H);
+      const skyH = gr.kind === 'sky' ? H : gr.band;
+      const lin = ctx.createLinearGradient(0, 0, 0, skyH);
+      lin.addColorStop(0, J.midnight);
+      lin.addColorStop(gr.kind === 'sky' ? 0.62 : 0.7, J.midnight);
+      lin.addColorStop(1, gr.kind === 'sky' ? J.black : '#13243A');
+      ctx.fillStyle = lin;
+      ctx.fillRect(0, 0, W, skyH);
+      const gy = gr.kind === 'sky' ? gr.glowY : skyH * 0.55;
+      const rg = ctx.createRadialGradient(gr.glowX, gy, 0, gr.glowX, gy, gr.kind === 'sky' ? 900 : 520);
+      rg.addColorStop(0, alpha(J.skyPeacock, gr.kind === 'sky' ? 0.55 : 0.6));
+      rg.addColorStop(1, alpha(J.skyPeacock, 0));
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, W, skyH);
+    } else if (base) {
       ctx.fillStyle = base.bg;
       ctx.fillRect(0, 0, W, H);
       const g = ctx.createRadialGradient(W / 2, H * 0.45, 120, W / 2, H * 0.45, 1250);
@@ -479,7 +636,7 @@ export const PlateMotion: React.FC<PlateMotionProps> = (props) => {
     const size = 8 + r() * 22;
     const cycles = [30, 36, 45, 60][Math.floor(r() * 4)];
     const tw = Math.max(0, wave(tt, cycles, r() * TAU));
-    return {x, y, s: size * (0.25 + 0.75 * tw), o: 0.35 + 0.65 * tw, color: scene.stars.colors[i % scene.stars.colors.length], rot: turn(tt, 8) * (i % 2 ? 1 : -1)};
+    return {x, y, s: size * (0.25 + 0.75 * tw), o: 0.35 + 0.65 * tw, color: (scene.stars.split !== undefined && y > scene.stars.split ? scene.stars.day ?? scene.stars.colors : scene.stars.colors)[i % scene.stars.colors.length], rot: turn(tt, 8) * (i % 2 ? 1 : -1)};
   });
   const sweep = ((tt.t % 12) / 12) * 2 - 0.5;
 
@@ -498,7 +655,7 @@ export const PlateMotion: React.FC<PlateMotionProps> = (props) => {
         <defs>
           <linearGradient id="sweep" x1="0" y1="0" x2="1" y2="0.6">
             <stop offset={Math.min(1, Math.max(0, sweep - 0.12))} stopColor={PARCHMENT} stopOpacity={0} />
-            <stop offset={Math.min(1, Math.max(0, sweep))} stopColor={PARCHMENT} stopOpacity={scene.bg === INK ? 0.12 : 0.3} />
+            <stop offset={Math.min(1, Math.max(0, sweep))} stopColor={PARCHMENT} stopOpacity={scene.sweep ?? (scene.bg === INK ? 0.12 : 0.3)} />
             <stop offset={Math.min(1, Math.max(0, sweep + 0.12))} stopColor={PARCHMENT} stopOpacity={0} />
           </linearGradient>
         </defs>
