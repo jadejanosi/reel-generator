@@ -10,6 +10,7 @@ import {TypeProps, TYPE_FPS, TYPE_OUTRO} from './type/kit';
 import {HerbariumTalkingHead, HERBARIUM_FPS} from './herbarium/HerbariumTalkingHead';
 import {withDefaults, DEFAULTS, merge} from './herbarium/types';
 import {PRESETS} from './herbarium/presets';
+import {PlateMotion, PLATE_FPS, PLATE_DEFAULTS, PlateMotionProps} from './herbarium/motion/PlateMotion';
 import {TransitReel, TransitProps, TRANSIT_FPS, TRANSIT_OUTRO} from './TransitReel';
 
 const placeholder: ReelProps = {
@@ -60,6 +61,16 @@ export const RemotionRoot: React.FC = () => {
     ))}
     {/* Jade in Retrograde · Herbarium Plate talking-head backgrounds (astrology page).
         Rendered by the Background Studio (studio/server.mjs) with --props; the presets below are for browsing in Remotion Studio. */}
+    <Composition
+      id="PlateMotion"
+      component={PlateMotion}
+      durationInFrames={PLATE_FPS * PLATE_DEFAULTS.loopSeconds}
+      fps={PLATE_FPS}
+      width={1080}
+      height={1920}
+      defaultProps={PLATE_DEFAULTS}
+      calculateMetadata={({props}: {props: PlateMotionProps}) => ({durationInFrames: Math.round(PLATE_FPS * props.loopSeconds)})}
+    />
     <Composition
       id="HerbariumTalkingHead"
       component={HerbariumTalkingHead}
